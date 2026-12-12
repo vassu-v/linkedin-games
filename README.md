@@ -10,6 +10,8 @@ Every board is generated on demand, checked by a solver to have exactly one solu
 
 [**▶ Play now: puzzle-loom.vercel.app**](https://puzzle-loom.vercel.app)
 
+[![CI](https://github.com/vassu-v/linkedin-games/actions/workflows/ci.yml/badge.svg)](https://github.com/vassu-v/linkedin-games/actions/workflows/ci.yml)
+[![Production E2E](https://github.com/vassu-v/linkedin-games/actions/workflows/deployment.yml/badge.svg)](https://github.com/vassu-v/linkedin-games/actions/workflows/deployment.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-29_unit_·_34_e2e-3f9b6e)
 ![Playwright](https://img.shields.io/badge/e2e-Playwright-2ead33?logo=playwright&logoColor=white)
@@ -82,6 +84,14 @@ Everything that ships is tested, from the puzzle maths to real finger-drags on a
 BASE_URL=https://your-preview.vercel.app npx playwright test   # test any deployment
 ```
 
+**Continuous integration** (GitHub Actions)
+- [`ci.yml`](.github/workflows/ci.yml) runs on every push and pull request: install, typecheck, unit tests,
+  then the full Playwright suite against a fresh build. The HTML report is uploaded if anything fails.
+- [`deployment.yml`](.github/workflows/deployment.yml) runs when Vercel reports a successful **production**
+  deployment, and runs the whole Playwright suite against the live
+  [puzzle-loom.vercel.app](https://puzzle-loom.vercel.app). Preview URLs are skipped because they sit behind
+  Vercel deployment protection. You can also start it by hand from the Actions tab.
+
 ## Project structure
 
 ```
@@ -101,6 +111,7 @@ BASE_URL=https://your-preview.vercel.app npx playwright test   # test any deploy
 ├── shared/fonts/         Nunito (SIL OFL 1.1), used by every page
 ├── scripts/build.ts      dist/ builder (esbuild)
 ├── scripts/serve.ts      local static server
+├── .github/workflows/    CI + production e2e
 ├── playwright.config.ts
 └── vercel.json           build + output + headers for Vercel
 ```
