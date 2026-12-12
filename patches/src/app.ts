@@ -2,6 +2,7 @@
    QUILTWORK APP: rendering, input, timer, hints, solve, persistence
    ========================================================================== */
 import * as E from './engine.ts';
+import { setupPWA } from '../../shared/pwa.ts';
 import * as L from './logic.ts';
 import { applyPatch, edgesOf, resizeRect } from './edit.ts';
 import type { EditResult } from './edit.ts';
@@ -876,6 +877,7 @@ const audio = (() => {
 })();
 
 /* ============================================================== BOOT -- */
+setupPWA();
 const fromHash = decodeURIComponent(location.hash.slice(1));
 const savedProgress = store.get<Progress | null>('qw-progress', null);
 const bootCode = fromHash && E.parseCode(fromHash, settings) ? fromHash

@@ -3,8 +3,14 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["node"],
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node"
+    ],
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
@@ -17,5 +23,14 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["patches/**/*.ts", "sumbreak/**/*.ts", "site/**/*.ts", "scripts/**/*.ts", "playwright.config.ts"]
+  "include": [
+    "patches/**/*.ts",
+    "sumbreak/**/*.ts",
+    "site/**/*.ts",
+    "scripts/**/*.ts",
+    "playwright.config.ts"
+  ],
+  "exclude": [
+    "shared/sw.ts"
+  ]
 }

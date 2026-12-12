@@ -2,6 +2,16 @@
 
 All notable changes to Puzzle Loom. Versions are git tags.
 
+## v1.3.0
+
+- Installable Progressive Web App for desktop (Chrome, Edge) and Android, plus Add to Home Screen on iOS.
+  - Manifest with standard, maskable and Apple icons, and shortcuts to each game.
+  - An **Install app** control that appears when the browser offers installation.
+- A service worker generated at build time precaches every page and asset, versioned by a content hash.
+  - The whole site works offline after one visit.
+  - Pages are network-first, so updates still arrive.
+- Browser tests for the manifest, the icons, the install control, and real offline play.
+
 ## v1.2.0
 
 - Standalone solver libraries in `patches/solver/` and `sumbreak/solver/`.

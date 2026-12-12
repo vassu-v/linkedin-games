@@ -42,6 +42,8 @@ svg { display: block; }
 nav { display: flex; gap: 22px; }
 nav a { text-decoration: none; font-weight: 700; font-size: 15px; color: var(--ink-2); border-bottom: 1.5px solid transparent; }
 nav a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+nav a.install { color: var(--ink); font-weight: 800; }
+[hidden] { display: none !important; }
 
 /* ------------------------------------------------------------- intro */
 .intro { padding: 48px 0 40px; border-bottom: 1px solid var(--rule); }

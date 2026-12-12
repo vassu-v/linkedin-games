@@ -53,6 +53,16 @@ Both games ship their solvers to the player. **Hint** explains the next move you
 
 Full details, including the proofs behind the fast solvers, are in [`patches/README.md`](patches/README.md) and [`sumbreak/README.md`](sumbreak/README.md).
 
+## Install as an app
+
+Puzzle Loom is a Progressive Web App. After one visit, everything works offline.
+
+- **Desktop (Chrome, Edge):** click **Install app** on the homepage, or the install icon in the address bar. It opens in its own window, with shortcuts to each game.
+- **Android (Chrome):** tap **Install app**, or use *Add to Home screen*.
+- **iPhone and iPad (Safari):** tap *Share*, then *Add to Home Screen*.
+
+A build-generated service worker precaches every page and asset, versioned by a content hash, so each deploy updates the app on its next launch. A Play Store listing could be added later by wrapping the same PWA as a Trusted Web Activity.
+
 ## Solve any board
 
 Each game ships a standalone solver library in its folder, [`patches/solver/`](patches/solver/README.md) and [`sumbreak/solver/`](sumbreak/solver/README.md). Type a board into a text file, from this site or any other version of the game, and solve it. Each library comes with a command-line tool and several search strategies, from naive to optimal, with their time complexity and measured benchmarks.

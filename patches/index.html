@@ -16,6 +16,8 @@
   <meta property="og:image" content="{{SITE_URL}}/patches/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" href="../shared/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -172,6 +174,7 @@
         <label class="toggle"><input type="checkbox" id="opt-hardcore" /><span class="sw"></span><span><b>No-hint mode</b><small>Hides the Hint and Solve buttons</small></span></label>
         <label class="toggle"><input type="checkbox" id="opt-sound" /><span class="sw"></span><span><b>Sound</b><small>Soft pops and a chime</small></span></label>
       </div>
+      <button class="btn ghost wide install-app" data-install hidden>Install Puzzle Loom as an app</button>
       <div class="field">
         <label for="seed-input">Play a seed</label>
         <form class="seed-form" id="seed-form">

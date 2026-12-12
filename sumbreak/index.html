@@ -16,6 +16,8 @@
   <meta property="og:image" content="{{SITE_URL}}/sumbreak/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" href="../shared/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -151,6 +153,7 @@
         <label class="toggle"><input type="checkbox" id="opt-timer" /><span class="sw"></span><span><b>Show timer</b><small>The clock still runs for your stats</small></span></label>
         <label class="toggle"><input type="checkbox" id="opt-sound" /><span class="sw"></span><span><b>Sound</b><small>A soft click on each merge</small></span></label>
       </div>
+      <button class="btn ghost wide install-app" data-install hidden>Install Puzzle Loom as an app</button>
       <div class="field"><label for="seed-input">Play a seed</label>
         <form class="seed-form" id="seed-form">
           <input id="seed-input" placeholder="e.g. 4M-K3F9QZ" autocomplete="off" spellcheck="false" />

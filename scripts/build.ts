@@ -6,6 +6,7 @@
  *   dist/<slug>/           each live game: its static files + app.js bundle
  */
 import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -19,7 +20,7 @@ const t0 = Date.now();
 
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
-cpSync(join(ROOT, 'shared'), join(DIST, 'shared'), { recursive: true });
+cpSync(join(ROOT, 'shared'), join(DIST, 'shared'), { recursive: true, filter: (f) => !f.endsWith('.ts') });
 
 const bundle = (entry: string, outfile: string) => build({
   entryPoints: [entry], outfile, bundle: true, format: 'iife', target: 'es2020',
@@ -63,7 +64,7 @@ const page = readFileSync(join(site, 'index.html'), 'utf8')
   .replaceAll('{{FIRST_GAME_NAME}}', liveGames()[0].name)
   .replaceAll('{{YEAR}}', String(new Date().getFullYear()));
 writeFileSync(join(DIST, 'index.html'), page);
-for (const f of ['home.css', '404.html', 'robots.txt']) cpSync(join(site, f), join(DIST, f));
+for (const f of ['home.css', '404.html', 'robots.txt', 'manifest.webmanifest']) cpSync(join(site, f), join(DIST, f));
 cpSync(join(site, 'assets'), join(DIST, 'assets'), { recursive: true });
 await bundle(join(site, 'home.ts'), join(DIST, 'home.js'));
 
@@ -73,4 +74,26 @@ writeFileSync(join(DIST, 'sitemap.xml'),
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   urls.map((u) => `  <url><loc>${SITE.url}/${u}</loc></url>`).join('\n') + '\n</urlset>\n');
 
-console.log(`Built ${liveGames().length} game(s) + homepage into dist/ in ${Date.now() - t0} ms`);
+/* ------------------------------------------------------- service worker */
+// Precache every file the site needs offline (pages as directory URLs, so
+// Vercel's clean URLs never redirect), versioned by a hash of their contents.
+const files: string[] = [];
+const walk = (dir: string, rel = ''): void => {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = `${rel}/${e.name}`;
+    if (e.isDirectory()) walk(join(dir, e.name), p);
+    else if (!/\.(map)$/.test(e.name) && !['/sw.js', '/sitemap.xml', '/robots.txt', '/404.html'].includes(p) && !p.endsWith('/og.png') && !p.endsWith('OFL.txt')) files.push(p);
+  }
+};
+walk(DIST);
+files.sort();
+const hash = createHash('sha256');
+for (const f of files) hash.update(f).update(readFileSync(join(DIST, f)));
+const precache = files.map((f) => f.replace(/index\.html$/, ''));
+await build({
+  entryPoints: [join(ROOT, 'shared', 'sw.ts')], outfile: join(DIST, 'sw.js'), bundle: true, format: 'iife', target: 'es2020',
+  minify: true, legalComments: 'none', logLevel: 'warning',
+  define: { __PRECACHE__: JSON.stringify(precache), __VERSION__: JSON.stringify(hash.digest('hex').slice(0, 12)) },
+});
+
+console.log(`Built ${liveGames().length} game(s) + homepage into dist/ in ${Date.now() - t0} ms (${precache.length} files precached for offline)`);

@@ -2,6 +2,7 @@
    TWINE APP: rendering, drag / tap / keyboard input, hints, dead ends, stats
    ========================================================================== */
 import * as T from './engine.ts';
+import { setupPWA } from '../../shared/pwa.ts';
 import type { Difficulty, Flavour, Move, Puzzle, WildMode } from './engine.ts';
 
 /* ------------------------------------------------------------ helpers -- */
@@ -781,6 +782,7 @@ const audio = (() => {
 })();
 
 /* ============================================================== BOOT -- */
+setupPWA();
 const fromHash = decodeURIComponent(location.hash.slice(1));
 const saved = store.get<Progress | null>('tw-progress', null);
 const bootCode = fromHash && T.parseCode(fromHash, settings) ? fromHash

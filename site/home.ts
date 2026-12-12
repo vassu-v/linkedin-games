@@ -1,6 +1,7 @@
 /* Homepage behaviour: show the player's own progress on each game card.
  * Cards are pre-rendered at build time; this only adds personal touches. */
 import { GAMES } from './games.ts';
+import { setupPWA } from '../shared/pwa.ts';
 
 export function solvedCount(raw: string | null, field: string): number {
   if (!raw) return 0;
@@ -24,4 +25,4 @@ function showProgress(): void {
   }
 }
 
-if (typeof document !== 'undefined') showProgress();
+if (typeof document !== 'undefined') { showProgress(); setupPWA(); }
