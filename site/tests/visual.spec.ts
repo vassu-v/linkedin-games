@@ -31,7 +31,7 @@ test.describe('screenshots', () => {
       test(`${s.name} (${scheme})`, async ({ page }, info) => {
         const file = `${s.name}-${scheme}.png`;
         // A new platform has no baselines until the update workflow makes them.
-        test.skip(!!process.env.CI && info.config.updateSnapshots === 'none' && !existsSync(info.snapshotPath(file)), `no ${process.platform} baseline yet`);
+        test.skip(!!process.env.CI && info.config.updateSnapshots !== 'all' && !existsSync(info.snapshotPath(file)), `no ${process.platform} baseline yet`);
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
         await ready(page, s.url);
         if (s.click) await page.locator(s.click).click();
