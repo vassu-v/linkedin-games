@@ -1,158 +1,122 @@
-<div align="center">
+<p align="center">
+  <a href="https://puzzle-loom.vercel.app"><img src="docs/banner.png" alt="Puzzle Loom: Quiltwork and Twine" width="100%" /></a>
+</p>
 
-<img src="site/assets/favicon.svg" width="72" alt="" />
+<p align="center">
+  <b>Small logic puzzles for the browser.</b><br />
+  Every board is generated on demand and checked by a solver before you see it.
+</p>
 
-# Puzzle Loom
+<p align="center">
+  <a href="https://puzzle-loom.vercel.app"><b>puzzle-loom.vercel.app</b></a>
+  &nbsp;·&nbsp; <a href="https://puzzle-loom.vercel.app/patches/">Quiltwork</a>
+  &nbsp;·&nbsp; <a href="https://puzzle-loom.vercel.app/sumbreak/">Twine</a>
+</p>
 
-**Small, fair logic puzzles you can finish over a coffee.**
+<p align="center">
+  <a href="https://github.com/vassu-v/linkedin-games/actions/workflows/ci.yml"><img src="https://github.com/vassu-v/linkedin-games/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/vassu-v/linkedin-games/actions/workflows/deployment.yml"><img src="https://github.com/vassu-v/linkedin-games/actions/workflows/deployment.yml/badge.svg" alt="Production E2E" /></a>
+  <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white" alt="TypeScript strict" />
+  <img src="https://img.shields.io/badge/runtime_dependencies-0-635a50" alt="No runtime dependencies" />
+</p>
 
-Every board is generated on demand, checked by a solver to have exactly one solution, and playable offline.
+<br />
 
-[**▶ Play now: puzzle-loom.vercel.app**](https://puzzle-loom.vercel.app)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://puzzle-loom.vercel.app/patches/"><img src="docs/quiltwork.png" alt="Quiltwork in play, with an explained hint" /></a>
+      <h3>Quiltwork</h3>
+      <p>Cut the grid into rectangles so every patch holds exactly one clue. The number is the patch's area. The icon gives its shape: square, tall, wide, or any shape.</p>
+      <p><sub>5×5 to 10×10 · three difficulties · optional bent patches · hints that say why · a solver that shows its working</sub></p>
+      <p><a href="https://puzzle-loom.vercel.app/patches/"><b>Play Quiltwork →</b></a> &nbsp; <a href="patches/README.md">How it works</a></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://puzzle-loom.vercel.app/sumbreak/"><img src="docs/twine.png" alt="Twine in play, with a selected tile and its legal targets" /></a>
+      <h3>Twine</h3>
+      <p>Drag equal numbers together until one tile is left. The square you leave stays empty, so one merge in the wrong direction can strand a tile for good.</p>
+      <p><sub>3×3 to 6×6 · three difficulties · optional wildcards · rewind to the last good move</sub></p>
+      <p><a href="https://puzzle-loom.vercel.app/sumbreak/"><b>Play Twine →</b></a> &nbsp; <a href="sumbreak/README.md">How it works</a></p>
+    </td>
+  </tr>
+</table>
 
-[![CI](https://github.com/vassu-v/linkedin-games/actions/workflows/ci.yml/badge.svg)](https://github.com/vassu-v/linkedin-games/actions/workflows/ci.yml)
-[![Production E2E](https://github.com/vassu-v/linkedin-games/actions/workflows/deployment.yml/badge.svg)](https://github.com/vassu-v/linkedin-games/actions/workflows/deployment.yml)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-29_unit_·_34_e2e-3f9b6e)
-![Playwright](https://img.shields.io/badge/e2e-Playwright-2ead33?logo=playwright&logoColor=white)
-![Vercel](https://img.shields.io/badge/hosted_on-Vercel-000?logo=vercel)
-![No dependencies at runtime](https://img.shields.io/badge/runtime_deps-0-d9644f)
+## How the boards are made
 
-<a href="https://puzzle-loom.vercel.app"><img src="site/assets/og.png" alt="Puzzle Loom homepage" width="820" /></a>
+Both generators start from the answer and work backwards. Each puzzle is then checked before it is shown.
 
-</div>
+**Quiltwork** cuts the grid into rectangles, writes one clue per piece, and hides parts of the clues one at a time. It keeps a hide only while an exact solver still finds a single solution. A second solver plays the board the way a person would, which powers the explained hints and the difficulty rating.
 
----
+**Twine** starts with a single tile and splits it in reverse (`32 → 16 + 16`, `31 → 30 + (+1)`) until the board is full, so every board can be finished. Difficulty is the share of tempting merges along the solution that would already make the board impossible.
 
-## The games
+Full details, including the proofs behind the fast solvers, are in [`patches/README.md`](patches/README.md) and [`sumbreak/README.md`](sumbreak/README.md).
 
-| | Game | The idea | Status |
-| :-: | --- | --- | --- |
-| 🧵 | **[Quiltwork](https://puzzle-loom.vercel.app/patches/)** | Cut the grid into rectangles so every patch holds exactly one clue. The number is the patch's area, and the icon gives its shape (square, tall, wide or any shape). | **Live** |
-| 🪡 | *Next on the loom* | More small logic puzzles, same promise: one board, one answer. | In the workshop |
+## Run it
 
-### Quiltwork at a glance
-
-- **Unlimited verified boards** from 5×5 to 10×10 in Easy, Medium or Hard. An optional *any-shape* mode adds bent L, T and S patches.
-- **Fair by construction.** The generator cuts the solution first, writes clues for it, then hides clue details only while an exact solver still finds a single answer.
-- **Hints that explain.** A step-by-step logic solver tells you the next patch you can be *sure* of and why, for example "The square at row 6, column 5 can only be reached by the 6 wide clue…".
-- **Watch it solve.** Press **Solve** and the solver finishes the board one explained step at a time, then rates the board from *Gentle* to *Fiendish*.
-- **Shareable seeds** such as `7M-K3F9QZ`, a live `3 × 2 = 6` drag preview, undo, stats and best times. Progress survives a reload.
-- **Works everywhere:** mouse and touch, phone to desktop, and offline. No accounts, no trackers.
-
-More detail on the rules, generator and solver is in [`patches/README.md`](patches/README.md).
-
-## Quick start
-
-Requires **Node 22.18+**. Node runs the TypeScript sources directly, so there is no ts-node or tsx.
+Requires Node 22.18 or newer. Node runs the TypeScript sources directly.
 
 ```bash
 npm install
-npm run dev          # build to dist/ and serve it at http://localhost:4173
+npm run dev        # build dist/ and serve it at http://localhost:4173
 ```
 
-| Command | What it does |
+| Command | |
 | --- | --- |
-| `npm run build` | Bundle every game and the homepage into `dist/` (esbuild, about 0.1 s) |
-| `npm run dev` | Build, then serve `dist/` locally |
-| `npm run typecheck` | `tsc --noEmit` over all sources, tests and scripts (strict) |
-| `npm run test:unit` | Engine, logic-solver and site tests on `node:test` |
-| `npm run test:e2e` | Build, then run the Playwright suite against the local build |
+| `npm run build` | Bundle every game and the homepage into `dist/` with esbuild |
+| `npm run typecheck` | `tsc --noEmit` over all sources, tests and scripts |
+| `npm run test:unit` | Engine, solver and site tests on `node:test` |
+| `npm run test:e2e` | Build, then run Playwright against the local build |
 | `npm run test:prod` | Run the same Playwright suite against the live site |
-| `npm test` | Typecheck, then unit tests, then E2E |
+| `npm test` | Typecheck, unit, e2e |
 
-## Testing
+## Tests
 
-Everything that ships is tested, from the puzzle maths to real finger-drags on a phone.
+| Suite | What it covers |
+| --- | --- |
+| **Generators** | 1000 seeds per game across every setting. Boards must be valid, solvable, deterministic per seed, and graded in band. |
+| **Solvers** | Hand-made boards, ambiguous and impossible boards, plus cross-checks of the fast solvers against brute force. |
+| **Game e2e** | Real mouse, keyboard and touch input. Covers drawing, merging, resizing, wildcards, full solutions to the win screen, dead ends, Hint, Undo, Solve, seeds, settings and reloads. |
+| **Journeys** | Homepage to win to stats and back, on desktop and on a phone. |
+| **Site** | Registry integrity, escaping in the card renderer, the 404 page, and checks that template filler is absent. |
 
-**Unit and property tests** (`node --test`, 29 tests, about 6 s)
-- **Generator:** 1000 seeds across every size, difficulty and mode. Each must be an exact partition with one clue per patch, clues must match their patches, the solution must be unique and equal to the stored one, and the same seed must give the same board.
-- **Exact solver:** hand-made, ambiguous and unsolvable boards, plus polyomino counts checked against the known sequence.
-- **Logic solver:** all 1000 boards are solved step by step, and every step must be legal and explained. Partial positions (the Hint path) resume correctly.
-- **Site:** registry integrity, the HTML escaping in the card renderer, and the homepage's stats reader.
+The [CI workflow](.github/workflows/ci.yml) runs everything on every push. When Vercel finishes a production deploy, the [production workflow](.github/workflows/deployment.yml) runs the full end-to-end suite against the live site.
 
-**End-to-end** (Playwright Test, 34 tests, about 15 s in parallel; desktop and mobile projects)
-- **Real pointer input:** drawing valid, invalid and overlapping patches, the live preview, tap-to-remove, and freeform painting.
-- **Full games:** complete solutions on 7×7, 6×6 freeform and 10×10 boards. Each must reach the win modal, stop the timer and produce the share text.
-- **Help features:** Hint (including its explanation), Undo, Clear, and Solve (lift wrong patches, step counter, Skip, no stats).
-- **Settings and persistence:** settings and seeds, URL-hash boards, reload persistence, clipboard, and no-hint mode.
-- **Homepage:** cards, CTA, teaser cards, personal stats, navigation and the 404 page.
-- **Touch:** touch drag and tap on an emulated Pixel 7.
-- **Error check:** any console error or uncaught exception fails the test.
-
-```bash
-BASE_URL=https://your-preview.vercel.app npx playwright test   # test any deployment
-```
-
-**Continuous integration** (GitHub Actions)
-- [`ci.yml`](.github/workflows/ci.yml) runs on every push and pull request: install, typecheck, unit tests,
-  then the full Playwright suite against a fresh build. The HTML report is uploaded if anything fails.
-- [`deployment.yml`](.github/workflows/deployment.yml) runs when Vercel's commit status turns green on the
-  production branch (that is, a successful **production** deployment), and runs the whole Playwright suite against the live
-  [puzzle-loom.vercel.app](https://puzzle-loom.vercel.app). Preview URLs are skipped because they sit behind
-  Vercel deployment protection. You can also start it by hand from the Actions tab.
-
-## Project structure
+<details>
+<summary><b>Project layout</b></summary>
 
 ```
-.
-├── site/                 the Puzzle Loom homepage
-│   ├── games.ts          ★ the game registry: one entry per game
-│   ├── render.ts         pre-renders the game cards at build time
-│   ├── home.ts · home.css · index.html · 404.html
-│   └── tests/            registry/renderer unit tests + homepage e2e
-├── patches/              Quiltwork
-│   ├── src/engine.ts     seeded RNG, generator, exact solver
-│   ├── src/logic.ts      step-by-step logic solver + explanations
-│   ├── src/app.ts        UI: rendering, input, timer, hints, solve, stats
-│   ├── preview.ts        homepage card art (a real solved board as SVG)
-│   ├── index.html · style.css
-│   └── tests/            engine + solver unit tests, game e2e
-├── shared/fonts/         Nunito (SIL OFL 1.1), used by every page
-├── scripts/build.ts      dist/ builder (esbuild)
-├── scripts/serve.ts      local static server
-├── .github/workflows/    CI + production e2e
-├── playwright.config.ts
-└── vercel.json           build + output + headers for Vercel
+site/          homepage: games.ts (the registry), render.ts, home.ts, styles, tests
+patches/       Quiltwork: src/engine.ts, src/logic.ts, src/edit.ts, src/app.ts, tests
+sumbreak/      Twine: src/engine.ts, src/app.ts, tests
+shared/fonts/  Nunito (SIL OFL 1.1), used by every page
+scripts/       build.ts (esbuild → dist/), serve.ts (local static server)
+docs/          README images
 ```
+</details>
 
-## Adding a game
+<details>
+<summary><b>Adding a game</b></summary>
 
-The homepage, the build and the tests all read **one list**: [`site/games.ts`](site/games.ts).
+The homepage, the build and the tests all read one list, [`site/games.ts`](site/games.ts).
 
-1. **Create a folder** at the repo root, e.g. `mygame/`, with an `index.html`, any CSS or assets, and `src/app.ts` as the browser entry. Link back home with `href="../"`.
-2. **Optionally add `mygame/preview.ts`** exporting `previewSvg(): string` for the homepage card art.
-3. **Register it** in `site/games.ts`:
-   ```ts
-   {
-     slug: 'mygame',
-     name: 'My Game',
-     tagline: 'One line about it.',
-     description: 'Two or three sentences for the card.',
-     status: 'live',                 // or 'soon' for a teaser card
-     tags: ['6×6', 'Easy to Hard'],
-     accent: ['#eef6ff', '#4a7fb3'],
-     stats: { storageKey: 'mg-stats', solvedField: 'solved' },  // optional
-   }
-   ```
-4. **Add tests** in `mygame/tests/` (`*.test.ts` for unit tests, `*.spec.ts` for Playwright), then run `npm test`.
+1. Create a folder at the repo root with an `index.html`, its styles, and `src/app.ts` as the browser entry. Link back home with `href="../"`.
+2. Optionally add `preview.ts` exporting `previewSvg(): string` for the homepage art.
+3. Add an entry to `GAMES` with `slug`, `name`, `tagline`, `description`, `status`, `tags`, `accent` and optional `stats`.
+4. Put tests in the folder's `tests/` directory (`*.test.ts` for node:test, `*.spec.ts` for Playwright) and add the folder to `test:unit` and `tsconfig.json`.
 
-The build bundles `mygame/src/app.ts` to `/mygame/app.js` and copies the rest of the folder. The registry tests fail if a live game is missing its files.
+The build bundles `src/app.ts` to `/<slug>/app.js` and copies the rest of the folder.
+</details>
 
-## Deploying
+<details>
+<summary><b>Deploying</b></summary>
 
-The repo is linked to the Vercel project **puzzle-loom**. Every push to the production branch deploys to
-[puzzle-loom.vercel.app](https://puzzle-loom.vercel.app), and other branches get preview URLs. The build settings live in
-[`vercel.json`](vercel.json): `npm ci`, then `npm run build`, serving `dist/` with clean URLs.
-
-To deploy your own copy:
+The repository is linked to the Vercel project `puzzle-loom`. Pushes to the production branch deploy to
+[puzzle-loom.vercel.app](https://puzzle-loom.vercel.app), and other branches get preview URLs. Build settings live in
+[`vercel.json`](vercel.json). Any static host works: run `npm run build` and upload `dist/`.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvassu-v%2Flinkedin-games&project-name=puzzle-loom)
+</details>
 
-Any static host works too: run `npm run build` and upload `dist/`.
+<br />
 
----
-
-<div align="center">
-<sub>An independent fan project. It isn't affiliated with LinkedIn or any puzzle publisher. The puzzles and their art are original.</sub>
-</div>
+<p align="center"><sub>Puzzle Loom is a fan project. It is not affiliated with LinkedIn or any puzzle publisher. The games, names and art are original.</sub></p>

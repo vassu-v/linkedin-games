@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4ede1" />
+  <title>Twine · merge equal numbers down to one</title>
+  <meta name="description" content="Twine: drag equal numbers together until one tile is left. Every board is generated in reverse from a single tile, so it can always be finished, and graded by a solver." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='11' cy='16' r='8' fill='%23f3dc87'/%3E%3Ccircle cx='22' cy='16' r='8' fill='%23f5ad98'/%3E%3C/svg%3E" />
+  <link rel="preload" href="../shared/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="13" cy="20" r="10" fill="#f3dc87" /><circle cx="27" cy="20" r="10" fill="#f5ad98" />
+          <circle cx="13" cy="20" r="6.5" fill="none" stroke="rgba(0,0,0,.25)" stroke-dasharray="2 1.6" />
+          <circle cx="27" cy="20" r="6.5" fill="none" stroke="rgba(0,0,0,.25)" stroke-dasharray="2 1.6" />
+        </svg>
+        <div>
+          <h1>Twine</h1>
+          <p class="tagline">Merge equal numbers down to one.</p>
+        </div>
+      </div>
+      <nav class="icons">
+        <a class="icon-btn" id="btn-home" href="../" aria-label="All games" title="All games">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6" /><rect x="13" y="4" width="7" height="7" rx="1.6" /><rect x="4" y="13" width="7" height="7" rx="1.6" /><rect x="13" y="13" width="7" height="7" rx="1.6" /></svg>
+        </a>
+        <button class="icon-btn" id="btn-help" aria-label="How to play" title="How to play">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" /><path d="M9.4 9.3a2.7 2.7 0 1 1 3.9 2.4c-.8.4-1.3 1-1.3 1.9v.6" /><circle cx="12" cy="17.2" r=".6" class="dot" /></svg>
+        </button>
+        <button class="icon-btn" id="btn-stats" aria-label="Statistics" title="Statistics">
+          <svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6" /></svg>
+        </button>
+        <button class="icon-btn" id="btn-settings" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+        </button>
+      </nav>
+    </header>
+
+    <section class="statusbar">
+      <div class="timer" id="timer-wrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9.5 2.5h5" /></svg>
+        <span id="timer">0:00</span>
+      </div>
+      <div class="meta">
+        <span class="chip" id="mode-chip">4×4 · Medium</span>
+        <button class="chip seed" id="seed-chip" title="Copy seed to share this exact board">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
+          <span id="seed-text">—</span>
+        </button>
+      </div>
+    </section>
+
+    <main class="stage">
+      <div class="board-wrap" id="board-wrap">
+        <div class="board" id="board" role="grid" aria-label="Twine board" tabindex="0"></div>
+        <div class="weaving" id="weaving" hidden><span>Weaving a fresh board…</span></div>
+      </div>
+      <div class="notice" id="notice" hidden>
+        <p id="notice-text"></p>
+        <div class="notice-actions" id="notice-actions"></div>
+      </div>
+      <p class="progress" id="progress"></p>
+    </main>
+
+    <footer class="controls">
+      <div class="row">
+        <button class="btn ghost" id="btn-undo" aria-label="Undo">
+          <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg><span>Undo</span>
+        </button>
+        <button class="btn ghost" id="btn-reset" aria-label="Reset">
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg><span>Reset</span>
+        </button>
+        <button class="btn ghost" id="btn-hint" aria-label="Hint">
+          <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" /></svg><span>Hint</span>
+        </button>
+      </div>
+      <button class="btn primary" id="btn-new">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg><span>New puzzle</span>
+      </button>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="ghost-tile" id="ghost" aria-hidden="true" hidden></div>
+
+  <div class="modal" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="sheet">
+      <button class="close" data-close aria-label="Close">×</button>
+      <h2 id="help-title">How to play</h2>
+      <p class="lead">Merge the whole board down to a single tile.</p>
+      <div class="demo" aria-hidden="true">
+        <svg viewBox="0 0 300 92" class="demo-svg">
+          <g font-family="Nunito, sans-serif" font-weight="900" text-anchor="middle">
+            <circle cx="40" cy="40" r="22" fill="#f3dc87" /><text x="40" y="47" font-size="20" fill="#2e2a26">2</text>
+            <circle cx="96" cy="40" r="22" fill="#f3dc87" /><text x="96" y="47" font-size="20" fill="#2e2a26">2</text>
+            <path d="M52 66 q22 16 44 0" fill="none" stroke="#2e2a26" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ah)" />
+            <text x="150" y="47" font-size="22" fill="#a3988a">→</text>
+            <circle cx="206" cy="40" r="5" fill="#d9cfbf" />
+            <circle cx="262" cy="40" r="25" fill="#f7c79e" /><text x="262" y="48" font-size="22" fill="#2e2a26">4</text>
+          </g>
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#2e2a26" /></marker></defs>
+        </svg>
+      </div>
+      <ul class="rules">
+        <li><b>Drag</b> a tile onto a neighbour with the same number, up, down, left or right. (Or tap one, then the other.)</li>
+        <li>They merge into their sum on the square you dropped onto. The square you came from stays <b>empty for good</b>, and nothing slides in.</li>
+        <li>Different numbers never merge. Diagonals don’t count.</li>
+        <li><b>Wildcards</b> like <span class="wild-inline">+3</span> or <span class="wild-inline">×2</span> change any number they meet, once, then they’re gone.</li>
+        <li>Watch the direction: in a row <b>4 4 8</b>, pull the left 4 right (8 lands next to 8). Pull the middle 4 left and the two 8s end up with a gap between them. Gaps can never be crossed.</li>
+        <li>Every board can be finished. If you get stuck, <b>Last good move</b> rewinds to the last position that still works.</li>
+      </ul>
+      <p class="keys">Keyboard: arrows move, <kbd>Enter</kbd> picks and merges, <kbd>Esc</kbd> cancels, <kbd>Backspace</kbd> undoes.</p>
+      <button class="btn primary wide" data-close>Start</button>
+    </div>
+  </div>
+
+  <div class="modal" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="sheet">
+      <button class="close" data-close aria-label="Close">×</button>
+      <h2 id="settings-title">Settings</h2>
+      <div class="field"><label>Board size</label>
+        <div class="seg" id="seg-size"><button data-v="3">3×3</button><button data-v="4">4×4</button><button data-v="5">5×5</button><button data-v="6">6×6</button></div>
+      </div>
+      <div class="field"><label>Difficulty</label>
+        <div class="seg" id="seg-diff"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div>
+        <p class="note" id="diff-note"></p>
+      </div>
+      <div class="field"><label>Wildcards</label>
+        <div class="seg" id="seg-wild"><button data-v="off">Off</button><button data-v="few">Few</button><button data-v="many">Many</button></div>
+      </div>
+      <div class="field"><label>Numbers</label>
+        <div class="seg" id="seg-flavour"><button data-v="pow2">Powers of two</button><button data-v="mixed">Mixed</button></div>
+      </div>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="opt-timer" /><span class="sw"></span><span><b>Show timer</b><small>The clock still runs for your stats</small></span></label>
+        <label class="toggle"><input type="checkbox" id="opt-sound" /><span class="sw"></span><span><b>Sound</b><small>A soft click on each merge</small></span></label>
+      </div>
+      <div class="field"><label for="seed-input">Play a seed</label>
+        <form class="seed-form" id="seed-form">
+          <input id="seed-input" placeholder="e.g. 4M-K3F9QZ" autocomplete="off" spellcheck="false" />
+          <button class="btn primary" type="submit">Play</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="stats-modal" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="sheet">
+      <button class="close" data-close aria-label="Close">×</button>
+      <h2 id="stats-title">Your boards</h2>
+      <div class="stat-tiles" id="stat-tiles"></div>
+      <h3>Best times</h3>
+      <div class="best-table" id="best-table"></div>
+      <button class="btn ghost small" id="btn-reset-stats">Reset statistics</button>
+    </div>
+  </div>
+
+  <div class="modal" id="win-modal" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="sheet win">
+      <button class="close" data-close aria-label="Close">×</button>
+      <div class="win-tile" id="win-tile">256</div>
+      <h2 id="win-title">One tile left</h2>
+      <p class="win-sub" id="win-sub">4×4 · Medium</p>
+      <div class="win-time" id="win-time">0:00</div>
+      <div class="win-facts" id="win-facts"></div>
+      <pre class="share-preview" id="share-preview"></pre>
+      <div class="win-actions">
+        <button class="btn ghost" id="btn-share"><svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" /></svg><span>Copy result</span></button>
+        <button class="btn primary" id="btn-win-new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg><span>Next puzzle</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bundled from src/app.ts (+ engine.ts) by scripts/build.ts. -->
+  <script src="app.js" defer></script>
+</body>
+</html>

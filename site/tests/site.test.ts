@@ -8,6 +8,7 @@ import { GAMES, SITE, liveGames } from '../games.ts';
 import { esc, renderCard, renderCards } from '../render.ts';
 import { solvedCount } from '../home.ts';
 import { previewSvg } from '../../patches/preview.ts';
+import { previewSvg as twinePreview } from '../../sumbreak/preview.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -49,17 +50,18 @@ describe('card renderer', () => {
 
   test('live cards link to the game; soon cards do not', () => {
     const live = renderCard(GAMES[0], '<svg></svg>');
-    assert.match(live, /class="card live"/);
+    assert.match(live, /class="game live"/);
     assert.match(live, /href="patches\/"/);
     assert.match(live, /data-stats-for="patches"/);
     const soon = renderCard({ ...GAMES[0], slug: 'later', status: 'soon' });
-    assert.match(soon, /class="card soon"/);
+    assert.match(soon, /class="game soon"/);
     assert.ok(!soon.includes('href='), 'teaser cards are not links');
   });
 
   test('renders one card per registry entry, in order', () => {
     const html = renderCards(GAMES);
-    assert.equal((html.match(/<article /g) ?? []).length, GAMES.length);
+    assert.equal((html.match(/<li class="game/g) ?? []).length, GAMES.length);
+    assert.match(html, /<span class="num">01<\/span>/);
     assert.ok(html.indexOf(GAMES[0].slug) < html.indexOf(GAMES[GAMES.length - 1].slug));
   });
 
@@ -68,6 +70,13 @@ describe('card renderer', () => {
     assert.match(svg, /^<svg class="pv"/);
     assert.ok((svg.match(/class="pv-patch"/g) ?? []).length >= 5);
     assert.equal(svg, previewSvg(), 'deterministic');
+  });
+
+  test('the Twine preview is a real generated board drawn as buttons', () => {
+    const svg = twinePreview();
+    assert.match(svg, /^<svg class="pv"/);
+    assert.equal((svg.match(/class="pv-patch"/g) ?? []).length, 16);
+    assert.equal(svg, twinePreview(), 'deterministic');
   });
 });
 

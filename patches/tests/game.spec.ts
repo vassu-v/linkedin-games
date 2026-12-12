@@ -441,7 +441,7 @@ test.describe('settings, seeds and persistence', () => {
     await open(page, '7E-HOME01');
     await page.locator('#btn-home').click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('h1')).toContainText('logic puzzles');
+    await expect(page.locator('h1')).toHaveText('Puzzle Loom');
   });
 });
 

@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["patches/**/*.ts", "site/**/*.ts", "scripts/**/*.ts", "playwright.config.ts"]
+  "include": ["patches/**/*.ts", "sumbreak/**/*.ts", "site/**/*.ts", "scripts/**/*.ts", "playwright.config.ts"]
 }

@@ -76,11 +76,11 @@ async function journey(page: Page, label: string): Promise<void> {
   /* 1. Homepage */
   await page.goto('/');
   await expect(page.locator('h1')).toBeVisible();
-  await expect(page.locator('.card.live')).toHaveCount(1);
+  await expect(page.locator('.game.live')).toHaveCount(2);
   await shot('homepage');
 
   /* 2. Play → first-visit help */
-  await page.locator('.card.live').getByRole('link', { name: /Play Quiltwork/ }).click();
+  await page.locator('.game[data-slug="patches"]').getByRole('link', { name: 'Play Quiltwork' }).click();
   await expect(page.locator('#help-modal')).toHaveClass(/open/);
   await shot('help');
   await page.getByRole('button', { name: 'Let’s stitch' }).click();
@@ -182,7 +182,7 @@ async function journey(page: Page, label: string): Promise<void> {
   await shot('home-with-progress');
 
   /* 13. Next puzzle and let the solver show its working */
-  await page.locator('.card.live').getByRole('link', { name: /Play Quiltwork/ }).click();
+  await page.locator('.game[data-slug="patches"]').getByRole('link', { name: 'Play Quiltwork' }).click();
   await page.waitForFunction(() => Boolean(window.QW?.puzzle));
   await page.locator('#btn-new').click();
   await page.waitForFunction(() => window.QW.puzzle.seed !== '7E-JOURNEY');
@@ -210,6 +210,80 @@ test.describe('full user journey', () => {
   test('phone: the same journey on a small touch screen @mobile', async ({ page }) => {
     test.setTimeout(90_000);
     await journey(page, 'mobile');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});
+
+/* ---------------------------------------------------------------- Twine */
+async function twineJourney(page: Page): Promise<void> {
+  const centre = async (i: number) => {
+    const box = (await page.locator('#board').boundingBox())!;
+    const n = Number(await page.locator('#board').getAttribute('data-n'));
+    return { x: box.x + ((i % n) + 0.5) * (box.width / n), y: box.y + (Math.floor(i / n) + 0.5) * (box.height / n) };
+  };
+  const drag = async ([s, d]: [number, number]) => {
+    const a = await centre(s), b = await centre(d);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(40);
+  };
+  const board = () => page.evaluate(() => window.TW.state.cells.slice());
+
+  // homepage → Twine → first-visit help
+  await page.goto('/');
+  await page.locator('.game[data-slug="sumbreak"]').getByRole('link', { name: 'Play Twine' }).click();
+  await expect(page.locator('#help-modal')).toHaveClass(/open/);
+  await page.getByRole('button', { name: 'Start' }).click();
+
+  // a known board from the seed box, sound off
+  await page.locator('#btn-settings').click();
+  await page.locator('label.toggle:has(#opt-sound)').click();
+  await page.locator('#seed-input').fill('4MW-JOURNEY');
+  await page.locator('#seed-form button[type=submit]').click();
+  await expect(page.locator('#seed-text')).toHaveText('4MW-JOURNEY');
+  const sol = await page.evaluate(() => window.TW.puzzle.solution as [number, number][]);
+  const target = await page.evaluate(() => window.TW.puzzle.target);
+
+  // a refused move, then two real merges and an undo
+  const start = await board();
+  let bad: [number, number] | null = null;
+  for (let i = 0; i < 16 && !bad; i++) for (const j of [i + 1, i + 4]) {
+    if (!bad && j < 16 && (j === i + 4 || i % 4 < 3) && start[i] > 0 && start[j] > 0 && start[i] !== start[j]) bad = [i, j];
+  }
+  if (bad) {
+    await drag(bad);
+    await expect(page.locator('#toast')).toHaveText('Numbers must be identical.');
+  }
+  await drag(sol[0]);
+  await drag(sol[1]);
+  await page.locator('#btn-undo').click();
+  await expect(page.locator('#progress')).toHaveText('15 tiles left · 14 merges to go');
+
+  // a hint names a move; finish with the stored line
+  await page.locator('#btn-hint').click();
+  await expect(page.locator('#notice-text')).toContainText('Merge the');
+  await page.locator('#btn-reset').click();
+  for (const m of sol) await drag(m);
+  await expect(page.locator('#win-modal')).toHaveClass(/open/);
+  await expect(page.locator('#win-tile')).toHaveText(String(target));
+
+  // back home: the Twine entry remembers the solve
+  await page.locator('#win-modal .close').click();
+  await page.locator('#btn-home').click();
+  await expect(page.locator('[data-stats-for="sumbreak"]')).toHaveText('You’ve solved 1');
+}
+
+test.describe('Twine journey', () => {
+  test('desktop: homepage to a solved Twine board and back', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await twineJourney(page);
+  });
+  test('phone: the same Twine journey @mobile', async ({ page }) => {
+    test.setTimeout(60_000);
+    await twineJourney(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });

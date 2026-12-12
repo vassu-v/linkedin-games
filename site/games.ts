@@ -37,10 +37,10 @@ export interface Game {
 
 export const SITE = {
   name: 'Puzzle Loom',
-  tagline: 'Small, fair logic puzzles you can finish over a coffee.',
+  tagline: 'Small logic puzzles for the browser',
   description:
-    'Puzzle Loom is a growing shelf of browser logic puzzles. Every board is generated on demand, ' +
-    'checked by a solver to have exactly one solution, and playable offline. Free and open source.',
+    'Two logic puzzles for the browser, Quiltwork and Twine. Every board is generated on demand and ' +
+    'checked by a solver, so it can always be finished without guessing. Open source.',
   repo: 'https://github.com/vassu-v/linkedin-games',
   url: 'https://puzzle-loom.vercel.app',
 } as const;
@@ -49,21 +49,33 @@ export const GAMES: Game[] = [
   {
     slug: 'patches',
     name: 'Quiltwork',
-    tagline: 'Cut the quilt into patches, one clue per patch.',
+    tagline: 'Cut the grid into patches, one clue in each.',
     description:
-      'Drag rectangles across the grid so every square is covered and every patch holds exactly one clue. ' +
-      'The number is the patch’s area, and the icon gives its shape. Unlimited verified boards, explained hints, ' +
-      'and a solver that shows its working.',
+      'Drag rectangles across the grid until every square is covered and every patch holds exactly one clue. ' +
+      'The number is the patch’s area. The icon gives its shape: square, tall, wide, or any shape.',
     status: 'live',
-    tags: ['5×5 to 10×10', 'Easy to Hard', 'Solver built in'],
-    accent: ['#fdf0e6', '#c25a3e'],
+    tags: ['5×5 to 10×10', 'three difficulties', 'optional bent patches', 'hints that say why'],
+    accent: ['#fdf0e6', '#a8452c'],
     stats: { storageKey: 'qw-stats', solvedField: 'solved' },
   },
   {
+    slug: 'sumbreak',
+    name: 'Twine',
+    tagline: 'Merge equal numbers until one tile is left.',
+    description:
+      'Drag a number onto an equal neighbour and they merge into their sum. The square you leave stays empty, ' +
+      'so the order matters: one merge in the wrong direction can strand a tile for good. Boards are built ' +
+      'backwards from a single tile, so every one can be finished.',
+    status: 'live',
+    tags: ['3×3 to 6×6', 'three difficulties', 'optional wildcards', 'rewind to the last good move'],
+    accent: ['#fdf6e3', '#7d6210'],
+    stats: { storageKey: 'tw-stats', solvedField: 'solved' },
+  },
+  {
     slug: 'next',
-    name: 'Next on the loom',
-    tagline: 'A new puzzle is being woven.',
-    description: 'More small logic puzzles are on the way. Each one follows the same rule: one board, one solution, no guessing.',
+    name: 'Next puzzle',
+    tagline: 'In progress.',
+    description: 'A third puzzle is being built. It will follow the same rule: every board can be finished without guessing.',
     status: 'soon',
     tags: ['Coming soon'],
     accent: ['#eef1fb', '#5e62bd'],
