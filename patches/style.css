@@ -341,7 +341,7 @@ h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-
 /* --------------------------------------------------------------- modals */
 .modal {
   position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
-  background: rgba(46, 38, 28, .38); backdrop-filter: blur(3px);
+  background: rgba(46, 38, 28, .46);   /* no backdrop blur: it cost ~2 s of main-thread time on phones */
   opacity: 0; pointer-events: none; transition: opacity .2s;
 }
 .modal.open { opacity: 1; pointer-events: auto; }
@@ -443,3 +443,6 @@ h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* role="row" wrappers inside the board grid: layout ignores them */
+.board > .row { display: contents; }

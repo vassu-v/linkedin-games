@@ -1,6 +1,6 @@
 {
   "name": "puzzle-loom",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Puzzle Loom: small logic puzzles for the browser (Quiltwork and Twine). Every board is generated on demand and checked by a solver.",
   "keywords": [
@@ -37,13 +37,16 @@
     "test:e2e": "node scripts/build.ts && playwright test",
     "test:prod": "BASE_URL=https://puzzle-loom.vercel.app playwright test",
     "test": "npm run lint && npm run typecheck && npm run test:unit && npm run test:e2e",
+    "test:quick": "node scripts/test-quick.ts",
     "solve:quiltwork": "node patches/solver/cli.ts",
     "solve:twine": "node sumbreak/solver/cli.ts",
     "bench:quiltwork": "node patches/solver/bench.ts",
-    "bench:twine": "node sumbreak/solver/bench.ts"
+    "bench:twine": "node sumbreak/solver/bench.ts",
+    "lighthouse": "node scripts/build.ts && lhci autorun"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@lhci/cli": "^0.17.0",
     "@playwright/test": "^1.63.0",
     "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",

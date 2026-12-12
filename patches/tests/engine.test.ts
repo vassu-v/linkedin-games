@@ -5,6 +5,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../src/engine.ts';
 import type { Badge, Clue, Difficulty, Patch } from '../src/engine.ts';
+import { SEEDS } from '../../scripts/seeds.ts';
 
 const sorted = (a: readonly number[]) => [...a].sort((x, y) => x - y);
 const sameSet = (a: readonly number[], b: readonly number[]) => sorted(a).join(',') === sorted(b).join(',');
@@ -106,11 +107,11 @@ describe('seed codes and shape helpers', () => {
 });
 
 describe('generator properties', () => {
-  test('1000 seeds across every size / difficulty / freeform setting', () => {
+  test(`${SEEDS} seeds across every size / difficulty / freeform setting`, () => {
     const combos: [number, Difficulty, boolean][] = [];
     for (const s of E.SIZES) for (const d of ['easy', 'medium', 'hard'] as const) for (const f of [false, true]) combos.push([s, d, f]);
     const stats = { hiddenOne: 0, hiddenBoth: 0, clues: 0, freePatches: 0 };
-    for (let i = 0; i < 1000; i++) {
+    for (let i = 0; i < SEEDS; i++) {
       const [size, difficulty, freeform] = combos[i % combos.length];
       const code = E.makeCode({ size, difficulty, freeform }, `T${i}`);
       const p = E.generate({ size, difficulty, freeform, code });
@@ -171,7 +172,7 @@ describe('generator properties', () => {
         assert.deepEqual(again.solution, p.solution, `${code} deterministic solution`);
       }
     }
-    console.log(`    1000 puzzles, ${stats.clues} clues: ${stats.hiddenOne} with one field hidden, ` +
+    console.log(`    ${SEEDS} puzzles, ${stats.clues} clues: ${stats.hiddenOne} with one field hidden, ` +
       `${stats.hiddenBoth} fully hidden, ${stats.freePatches} freeform patches`);
   });
 

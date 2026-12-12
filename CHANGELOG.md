@@ -2,6 +2,15 @@
 
 All notable changes to Puzzle Loom. Versions are git tags.
 
+## v1.6.0
+
+- `npm run test:quick` runs the whole suite with the generator sweeps cut to 150 seeds (about 20 s of unit tests instead of 3 minutes). The sweeps read a `SEEDS` variable; CI keeps 1000.
+- Lighthouse CI audits the homepage, both games and the solver page on every push. The build fails if performance, accessibility, best practices or SEO drops below 95. Installability is checked by asking Chrome directly, since Lighthouse no longer has a PWA category.
+- Fixes found by the audit:
+  - The modal backdrop blur cost about 2 s of main-thread time on phones when the help sheet opens on a first visit. It is now a plain tint.
+  - Board grids now group their cells into rows, as screen readers expect.
+  - The wildcard examples in the Twine help text have enough contrast.
+
 ## v1.5.0
 
 - Boards are generated in a module worker, so the page stays responsive while a slow board is made (a few 6×6 Twine boards take about 3 s, a few 10×10 Quiltwork boards over 1 s).

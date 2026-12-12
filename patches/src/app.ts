@@ -177,8 +177,10 @@ function buildBoard(): void {
   board.innerHTML = '';
   cellEls = [];
   const frag = document.createDocumentFragment();
+  let row: HTMLElement | null = null;   // role="row" wrappers (display: contents) for screen readers
   for (let i = 0; i < N; i++) {
     const r = (i / P.cols) | 0, c = i % P.cols;
+    if (c === 0) { row = document.createElement('div'); row.className = 'row'; row.setAttribute('role', 'row'); frag.appendChild(row); }
     const el = document.createElement('div');
     el.className = 'cell';
     Object.assign(el.dataset, { i: String(i), r: String(r), c: String(c) });
@@ -196,7 +198,7 @@ function buildBoard(): void {
       el.setAttribute('aria-label', clueLabel(cl));
     }
     cellEls.push(el);
-    frag.appendChild(el);
+    row!.appendChild(el);
   }
   board.appendChild(frag);
 }

@@ -23,6 +23,17 @@ test.describe('installable app', () => {
     expect(m.shortcuts.map((s: { url: string }) => s.url).sort()).toEqual(liveGames().map((g) => `/${g.slug}/`).sort());
   });
 
+  test('Chrome reports every page as installable', async ({ page }) => {
+    // Lighthouse 12+ dropped its PWA category, so ask Chrome itself.
+    const cdp = await page.context().newCDPSession(page);
+    for (const path of ['/', ...liveGames().map((g) => `/${g.slug}/`), '/solver/']) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+      expect(installabilityErrors, path).toEqual([]);
+    }
+  });
+
   test('every page links the manifest and an apple-touch-icon', async ({ page }) => {
     for (const path of ['/', ...liveGames().map((g) => `/${g.slug}/`)]) {
       await page.goto(path);

@@ -151,7 +151,9 @@ function buildBoard(): void {
     el.dataset.i = String(i);
     el.setAttribute('role', 'gridcell');
     cellEls.push(el);
-    board.appendChild(el);
+    // role="row" wrappers (display: contents) so the grid reads row by row.
+    if (i % n === 0) { const row = document.createElement('div'); row.className = 'row'; row.setAttribute('role', 'row'); board.appendChild(row); }
+    board.lastElementChild!.appendChild(el);
   }
 }
 

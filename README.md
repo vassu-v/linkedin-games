@@ -92,6 +92,8 @@ npm run dev        # build dist/ and serve it at http://localhost:4173
 | `npm run test:e2e` | Build, then run Playwright against the local build |
 | `npm run test:prod` | Run the same Playwright suite against the live site |
 | `npm test` | Lint, typecheck, unit, e2e |
+| `npm run test:quick` | The same, with the generator sweeps cut from 1000 seeds to 150 (set `SEEDS` to change it) |
+| `npm run lighthouse` | Build, then audit every page with Lighthouse; fails below 95 in any category |
 
 ## Tests
 
@@ -104,7 +106,7 @@ npm run dev        # build dist/ and serve it at http://localhost:4173
 | **Solver page** | Typing and clicking a board in, every strategy, invalid boards, Twine step-through, and the shareable link. |
 | **Site** | Registry integrity, escaping in the card renderer, the 404 page, and checks that template filler is absent. |
 
-The [CI workflow](.github/workflows/ci.yml) lints and runs everything on every push. When Vercel finishes a production deploy, the [production workflow](.github/workflows/deployment.yml) runs the full end-to-end suite against the live site.
+The [CI workflow](.github/workflows/ci.yml) lints and runs everything on every push, and audits every page with Lighthouse (performance, accessibility, best practices and SEO must each stay at 95 or above). When Vercel finishes a production deploy, the [production workflow](.github/workflows/deployment.yml) runs the full end-to-end suite against the live site.
 
 <details>
 <summary><b>Project layout</b></summary>

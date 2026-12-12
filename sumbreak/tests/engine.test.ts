@@ -4,6 +4,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../src/engine.ts';
 import type { Difficulty, Flavour, Move, WildMode } from '../src/engine.ts';
+import { SEEDS } from '../../scripts/seeds.ts';
 
 /** Plain exhaustive solver (no pruning, no canonical order) used as ground truth. */
 function bruteSolvable(cells: number[], n: number, memo = new Map<string, boolean>()): boolean {
@@ -181,13 +182,13 @@ describe('seed codes', () => {
 });
 
 describe('generator properties', () => {
-  test('1000 seeds across every size, difficulty, wildcard mode and number flavour', () => {
+  test(`${SEEDS} seeds across every size, difficulty, wildcard mode and number flavour`, () => {
     const combos: [number, Difficulty, WildMode, Flavour][] = [];
     for (const s of T.SIZES) for (const d of ['easy', 'medium', 'hard'] as const)
       for (const w of ['off', 'few', 'many'] as const) for (const f of ['pow2', 'mixed'] as const) combos.push([s, d, w, f]);
     let outOfBand = 0, maxMs = 0;
     const t0 = performance.now();
-    for (let i = 0; i < 1000; i++) {
+    for (let i = 0; i < SEEDS; i++) {
       const [size, difficulty, wildcards, flavour] = combos[i % combos.length];
       const code = T.makeCode({ size, difficulty, wildcards, flavour }, `G${i}`);
       const t = performance.now();
@@ -222,8 +223,9 @@ describe('generator properties', () => {
       if (wildcards === 'off') assert.equal(wilds, 0);
       if (flavour === 'pow2' && wildcards === 'off') assert.ok(p.cells.every((v) => (v & (v - 1)) === 0), `${code} powers of two`);
     }
-    console.log(`    1000 boards in ${((performance.now() - t0) / 1000).toFixed(1)} s (slowest ${maxMs.toFixed(0)} ms), ${outOfBand} outside their band`);
-    assert.ok(outOfBand <= 10, `${outOfBand} boards fell outside their difficulty band`);
+    console.log(`    ${SEEDS} boards in ${((performance.now() - t0) / 1000).toFixed(1)} s (slowest ${maxMs.toFixed(0)} ms), ${outOfBand} outside their band`);
+    // At most 1% out of band (10 in 1000), plus one for small quick runs.
+    assert.ok(outOfBand <= Math.ceil(SEEDS / 100) + (SEEDS < 1000 ? 1 : 0), `${outOfBand} boards fell outside their difficulty band`);
   });
 
   test('harder settings really are harder (median trap rate rises with difficulty)', () => {

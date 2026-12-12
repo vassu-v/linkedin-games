@@ -239,7 +239,7 @@ h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-
 /* --------------------------------------------------------------- modals */
 .modal {
   position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
-  background: rgba(46, 38, 28, .38); backdrop-filter: blur(3px);
+  background: rgba(46, 38, 28, .46);   /* no backdrop blur: it cost ~2 s of main-thread time on phones */
   opacity: 0; pointer-events: none; transition: opacity .2s;
 }
 .modal.open { opacity: 1; pointer-events: auto; }
@@ -314,7 +314,7 @@ h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-
 .win-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 
-.wild-inline { display: inline-block; padding: 0 6px; border-radius: 6px; box-shadow: 0 0 0 1.5px var(--accent); color: var(--accent); font-weight: 900; font-size: 13px; }
+.wild-inline { display: inline-block; padding: 0 6px; border-radius: 6px; box-shadow: 0 0 0 1.5px var(--accent); color: #b5442f; font-weight: 900; font-size: 13px; }
 .keys { font-size: 13px; color: var(--ink-2); margin: 0 0 14px; }
 kbd { font: 800 12px var(--font); background: var(--bg-2); border-radius: 5px; padding: 1px 6px; box-shadow: inset 0 -1px 0 var(--line-2); }
 .win-tile {
@@ -340,3 +340,6 @@ kbd { font: 800 12px var(--font); background: var(--bg-2); border-radius: 5px; p
 /* status chips wrap instead of overflowing on narrow phones */
 .statusbar { align-items: flex-start; }
 .meta { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+
+/* role="row" wrappers inside the board grid: layout ignores them */
+.board > .row { display: contents; }

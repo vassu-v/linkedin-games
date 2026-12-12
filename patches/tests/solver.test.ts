@@ -7,6 +7,7 @@ import * as E from '../src/engine.ts';
 import * as L from '../src/logic.ts';
 import type { Badge, Clue, Difficulty, Patch } from '../src/engine.ts';
 import type { LogicResult, Rating, Rule } from '../src/logic.ts';
+import { SEEDS } from '../../scripts/seeds.ts';
 
 const key = (sol: readonly Patch[]) =>
   sol.map((s) => `${s.clue}:${[...s.cells].sort((a, b) => a - b).join(',')}`).sort().join('|');
@@ -65,13 +66,13 @@ describe('logic solver: hand-made boards', () => {
 });
 
 describe('logic solver: generated boards', () => {
-  test('1000 boards: solved, equal to the stored solution, every step legal', () => {
+  test(`${SEEDS} boards: solved, equal to the stored solution, every step legal`, () => {
     const combos: [number, Difficulty, boolean][] = [];
     for (const s of E.SIZES) for (const d of ['easy', 'medium', 'hard'] as const) for (const f of [false, true]) combos.push([s, d, f]);
     const ratings: Partial<Record<Rating, number>> = {};
     const rules: Partial<Record<Rule, number>> = {};
     let worst = 0, total = 0;
-    for (let i = 0; i < 1000; i++) {
+    for (let i = 0; i < SEEDS; i++) {
       const [size, difficulty, freeform] = combos[i % combos.length];
       const p = E.generate({ size, difficulty, freeform, code: E.makeCode({ size, difficulty, freeform }, `S${i}`) });
       const t = performance.now();
@@ -94,7 +95,7 @@ describe('logic solver: generated boards', () => {
       ratings[res.rating] = (ratings[res.rating] ?? 0) + 1;
       for (const [r, n] of Object.entries(res.counts) as [Rule, number][]) rules[r] = (rules[r] ?? 0) + n;
     }
-    console.log(`    avg ${(total / 1000).toFixed(1)} ms, worst ${worst.toFixed(0)} ms`);
+    console.log(`    avg ${(total / SEEDS).toFixed(1)} ms, worst ${worst.toFixed(0)} ms`);
     console.log(`    ratings: ${JSON.stringify(ratings)}`);
     console.log(`    steps by rule: ${JSON.stringify(rules)}`);
   });
