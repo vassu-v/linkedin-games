@@ -50,7 +50,7 @@
       </nav>
     </header>
 
-    <section class="statusbar">
+    <section class="statusbar" aria-label="Game status">
       <div class="timer" id="timer-wrap">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9.5 2.5h5" /></svg>
         <span id="timer">0:00</span>
@@ -73,7 +73,7 @@
         <p id="notice-text"></p>
         <div class="notice-actions" id="notice-actions"></div>
       </div>
-      <p class="progress" id="progress"></p>
+      <p class="progress" id="progress" aria-live="polite"></p>
     </main>
 
     <footer class="controls">

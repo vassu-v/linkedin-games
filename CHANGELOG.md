@@ -2,6 +2,14 @@
 
 All notable changes to Puzzle Loom. Versions are git tags.
 
+## v1.7.0
+
+- Accessibility pass, checked by axe-core (WCAG 2.2 A and AA) on the homepage, the 404 page, the solver page and each game: fresh board, mid-game, help, settings, stats and the win sheet.
+  - Closed modals are inert, so screen readers and the Tab key skip them. An open modal keeps focus inside, closes on Escape and gives focus back to the button that opened it.
+  - Merges, placed patches and removed patches are announced to screen readers. The progress line is a live region, and every Quiltwork square says whether it holds a clue and which patch covers it.
+  - The game status bar is a labelled region, and light grey notes are dark enough to read.
+- A browser test checks that reduced motion switches off every animation and transition on every page.
+
 ## v1.6.0
 
 - `npm run test:quick` runs the whole suite with the generator sweeps cut to 150 seeds (about 20 s of unit tests instead of 3 minutes). The sweeps read a `SEEDS` variable; CI keeps 1000.

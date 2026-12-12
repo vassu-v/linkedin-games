@@ -1,6 +1,6 @@
 {
   "name": "puzzle-loom",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "description": "Puzzle Loom: small logic puzzles for the browser (Quiltwork and Twine). Every board is generated on demand and checked by a solver.",
   "keywords": [
@@ -45,6 +45,7 @@
     "lighthouse": "node scripts/build.ts && lhci autorun"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@lhci/cli": "^0.17.0",
     "@playwright/test": "^1.63.0",

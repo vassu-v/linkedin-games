@@ -3,6 +3,8 @@
    ========================================================================== */
 import * as T from './engine.ts';
 import { setupPWA } from '../../shared/pwa.ts';
+import { setupModals } from '../../shared/modal.ts';
+import { announce } from '../../shared/announce.ts';
 import type { Difficulty, Flavour, Move, Puzzle, WildMode } from './engine.ts';
 import { tileStyle } from './colors.ts';
 import { makeGenerator } from '../../shared/generate.ts';
@@ -245,9 +247,12 @@ async function performMove([src, dst]: Move, animate: boolean): Promise<void> {
       { duration: 150, easing: 'cubic-bezier(.4,0,.6,1)' },
     ).finished.catch(() => undefined);
   }
+  const before = state.cells;
   state.history.push(state.cells);
   state.cells = T.applyMove(state.cells, [src, dst]);
   state.moves.push([src, dst]);
+  const left = T.tileCount(state.cells);
+  announce(`Merged ${T.tileLabel(before[src])} into ${T.tileLabel(before[dst])}: ${T.tileLabel(state.cells[dst])} at row ${Math.floor(dst / n) + 1}, column ${(dst % n) + 1}. ${plural(left, 'tile')} left.`);
   state.selected = -1;
   state.focus = dst;
   busy = false;
@@ -686,16 +691,12 @@ function toast(msg: string): void {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, 1900);
 }
-function openModal(id: string): void { closeModals(); $(`#${id}`).classList.add('open'); }
-function closeModals(): void { for (const m of $$('.modal.open')) m.classList.remove('open'); }
-for (const m of $$('.modal')) {
-  m.addEventListener('click', (e) => {
-    const t = e.target as HTMLElement;
-    if (t === m || t.closest('[data-close]')) m.classList.remove('open');
-  });
-}
+// Modals: inert when closed, focus trapped while open, Escape closes (shared/modal.ts).
+const modals = setupModals();
+const openModal = (id: string) => modals.open(id);
+const closeModals = () => modals.close();
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeModals();
+  if (modals.current()) return;
   if ((e.target as HTMLElement).tagName === 'INPUT') return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
 });

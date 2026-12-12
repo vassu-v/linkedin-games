@@ -14,7 +14,7 @@
   --bg-2: #efe5d5;
   --ink: #2e2a26;
   --ink-2: #6f655a;
-  --ink-3: #a3988a;
+  --ink-3: #776c60;   /* 4.9:1 on the card colour (WCAG AA) */
   --card: #fffdf9;
   --line: #e7dfd2;
   --line-2: #d9cfbf;

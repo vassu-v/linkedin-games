@@ -3,6 +3,8 @@
    ========================================================================== */
 import * as E from './engine.ts';
 import { setupPWA } from '../../shared/pwa.ts';
+import { setupModals } from '../../shared/modal.ts';
+import { announce } from '../../shared/announce.ts';
 import * as L from './logic.ts';
 import { applyPatch, edgesOf, resizeRect } from './edit.ts';
 import { PALETTE } from './palette.ts';
@@ -261,6 +263,10 @@ function render(popPatch?: Patch): void {
     } else {
       delete el.dataset.patch;
     }
+    const clue = clueAt[i] >= 0 ? clueLabel(P.clues[clueAt[i]]) : 'Empty square';
+    el.setAttribute('aria-label', pi >= 0
+      ? `${clue}, in a patch of ${state.patches[pi].cells.length} squares${patchOk(state.patches[pi]) ? '' : ' that breaks its clue'}`
+      : clue);
     const hc = state.hint?.cells;
     if (hc?.includes(i)) {
       cls.push(state.hint!.bad ? 'hint-bad' : 'hint');
@@ -442,6 +448,8 @@ function commitEdit(res: Extract<EditResult, { ok: true }>): void {
   state.undo.push(simple ? { type: 'add', patch: res.placed } : { type: 'snapshot', patches: state.patches.slice() });
   state.patches = res.patches;
   render(res.placed);
+  const box = E.bbox(res.placed.cells, P.cols);
+  announce(`Patch of ${res.placed.cells.length} squares, ${box.h} by ${box.w}${patchOk(res.placed) ? '' : ', which breaks its clue'}. ${state.patches.length} of ${P.clues.length} patches placed.`);
   audio.play(patchOk(res.placed) ? 'place' : 'placeWarn');
   if (res.removed.length) toast(res.removed.length === 1 ? 'A patch it covered was lifted off.' : `${res.removed.length} patches it covered were lifted off.`);
   save();
@@ -452,6 +460,7 @@ function removePatch(pi: number): void {
   state.undo.push({ type: 'remove', patch: p });
   clearHint();
   render();
+  announce(`Patch removed. ${state.patches.length} of ${P.clues.length} patches placed.`);
   audio.play('remove');
   save();
 }
@@ -777,16 +786,12 @@ function toast(msg: string): void {
   toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
 }
 
-function openModal(id: string): void { closeModals(); $(`#${id}`).classList.add('open'); }
-function closeModals(): void { for (const m of $$('.modal.open')) m.classList.remove('open'); }
-for (const m of $$('.modal')) {
-  m.addEventListener('click', (e) => {
-    const target = e.target as HTMLElement;
-    if (target === m || target.closest('[data-close]')) m.classList.remove('open');
-  });
-}
+// Modals: inert when closed, focus trapped while open, Escape closes (shared/modal.ts).
+const modals = setupModals();
+const openModal = (id: string) => modals.open(id);
+const closeModals = () => modals.close();
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeModals();
+  if (modals.current()) return;
   if ((e.target as HTMLElement).tagName === 'INPUT') return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
 });
