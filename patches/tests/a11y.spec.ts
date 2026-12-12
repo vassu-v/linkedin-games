@@ -3,22 +3,23 @@ import { test, expect, open, puzzle, playPatch } from './helpers.ts';
 import { expectNoAxeViolations } from '../../shared/tests/axe.ts';
 
 test.describe('accessibility', () => {
-  test('axe: fresh board, mid-game, help, settings, stats and win', async ({ page }) => {
+  for (const scheme of ['light', 'dark'] as const) test(`axe (${scheme}): fresh board, mid-game, help, settings, stats and win`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
     await open(page, '6M-ACCESS');
-    await expectNoAxeViolations(page, 'fresh board');
+    await expectNoAxeViolations(page, `${scheme} fresh board`);
     const P = await puzzle(page);
     await playPatch(page, P, P.solution[0]);
-    await expectNoAxeViolations(page, 'mid-game');
+    await expectNoAxeViolations(page, `${scheme} mid-game`);
     for (const [btn, modal] of [['#btn-help', 'help'], ['#btn-settings', 'settings'], ['#btn-stats', 'stats']]) {
       await page.locator(btn).click();
       await expect(page.locator(`#${modal}-modal`)).toHaveClass(/open/);
-      await expectNoAxeViolations(page, `${modal} modal`);
+      await expectNoAxeViolations(page, `${scheme} ${modal} modal`);
       await page.keyboard.press('Escape');
       await expect(page.locator(`#${modal}-modal`)).not.toHaveClass(/open/);
     }
     for (const s of P.solution.slice(1)) await playPatch(page, P, s);
     await expect(page.locator('#win-modal')).toHaveClass(/open/);
-    await expectNoAxeViolations(page, 'win modal');
+    await expectNoAxeViolations(page, `${scheme} win modal`);
   });
 
   test('modals trap focus, close on Escape and give focus back', async ({ page }) => {

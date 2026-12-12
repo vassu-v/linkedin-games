@@ -3,6 +3,7 @@
    ========================================================================== */
 import * as T from './engine.ts';
 import { setupPWA } from '../../shared/pwa.ts';
+import { setupTheme } from '../../shared/theme.ts';
 import { setupModals } from '../../shared/modal.ts';
 import {
   $, $$, plural, sleep, store, fmtTime, createToast, copyText, createClock, createSynth, createSolveArm,
@@ -701,6 +702,7 @@ const audio = createSynth<Sound>(() => settings.sound, (tone) => ({
 
 /* ============================================================== BOOT -- */
 setupPWA();
+setupTheme();
 const fromHash = decodeURIComponent(location.hash.slice(1));
 const saved = store.get<Progress | null>('tw-progress', null);
 const bootCode = fromHash && T.parseCode(fromHash, settings) ? fromHash

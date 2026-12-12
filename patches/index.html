@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f4ede1" />
+  <meta name="theme-color" content="#f4ede1" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#1c1915" media="(prefers-color-scheme: dark)" />
+  <script>try{var t=localStorage.getItem('pl-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
   <title>Quiltwork · a patch-cutting logic puzzle</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='13' height='13' rx='3' fill='%23f2a7ab'/%3E%3Crect x='17' y='2' width='13' height='28' rx='3' fill='%2391bfe6'/%3E%3Crect x='2' y='17' width='13' height='13' rx='3' fill='%23f1d27a'/%3E%3C/svg%3E" />
   <meta name="description" content="Quiltwork: cut the grid into patches, one clue per patch. Unlimited boards, each with exactly one solution, plus explained hints and a step-by-step solver." />
@@ -171,6 +173,7 @@
       </div>
       <div class="toggles">
         <label class="toggle"><input type="checkbox" id="opt-freeform" /><span class="sw"></span><span><b>Any-shape patches</b><small>Some patches bend into L, T and S shapes</small></span></label>
+        <label class="toggle"><input type="checkbox" id="opt-dark" data-theme-toggle /><span class="sw"></span><span><b>Dark mode</b><small>Saved for every Puzzle Loom page</small></span></label>
         <label class="toggle"><input type="checkbox" id="opt-timer" /><span class="sw"></span><span><b>Show timer</b><small>The clock still runs for your stats</small></span></label>
         <label class="toggle"><input type="checkbox" id="opt-hardcore" /><span class="sw"></span><span><b>No-hint mode</b><small>Hides the Hint and Solve buttons</small></span></label>
         <label class="toggle"><input type="checkbox" id="opt-sound" /><span class="sw"></span><span><b>Sound</b><small>Soft pops and a chime</small></span></label>

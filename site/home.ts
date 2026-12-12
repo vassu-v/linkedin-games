@@ -2,6 +2,7 @@
  * Cards are pre-rendered at build time; this only adds personal touches. */
 import { GAMES } from './games.ts';
 import { setupPWA } from '../shared/pwa.ts';
+import { setupTheme } from '../shared/theme.ts';
 
 export function solvedCount(raw: string | null, field: string): number {
   if (!raw) return 0;
@@ -25,4 +26,4 @@ function showProgress(): void {
   }
 }
 
-if (typeof document !== 'undefined') { showProgress(); setupPWA(); }
+if (typeof document !== 'undefined') { showProgress(); setupPWA(); setupTheme(); }

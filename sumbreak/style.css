@@ -43,6 +43,7 @@
 
 /* number tiles: sewing buttons, bigger and deeper in colour as they grow */
 .tile {
+  filter: var(--dim);
   --size: .62;
   position: relative; display: grid; place-items: center;
   width: calc(var(--cell) * var(--size)); height: calc(var(--cell) * var(--size));
@@ -100,17 +101,17 @@
 
 .weaving {
   position: absolute; inset: 0; display: grid; place-items: center; z-index: 6;
-  background: rgba(255,253,249,.78); border-radius: inherit; font-weight: 800; color: var(--ink-2);
+  background: var(--veil); border-radius: inherit; font-weight: 800; color: var(--ink-2);
 }
 
 .notice {
   width: var(--board); display: flex; flex-direction: column; gap: 8px;
-  background: #fff8e1; border: 1.5px solid #f0d58a; color: #5b4a1c;
+  background: var(--note-bg); border: 1.5px solid var(--note-line); color: var(--note-ink);
   border-radius: 14px; padding: 10px 12px; font-size: 14px; font-weight: 700; line-height: 1.35;
   animation: noticeIn .25s cubic-bezier(.3,1.4,.5,1);
 }
 .notice p { margin: 0; }
-.notice.dead { background: #fdeceb; border-color: #f0b3ae; color: #7a2620; }
+.notice.dead { background: var(--dead-bg); border-color: var(--dead-line); color: var(--dead-ink); }
 .notice.dead p { font-size: 15px; }
 .notice-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .notice-actions:empty { display: none; }
@@ -120,17 +121,18 @@
 @keyframes wonPulse { 50% { transform: scale(1.12); } }
 .controls .row .btn { padding: 0 8px; gap: 6px; }
 .board.solving .tile { cursor: progress; }
-.notice .step-no { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 99px; background: #f0d58a; color: #5b4a1c; font-size: 12px; font-weight: 900; }
+.notice .step-no { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 99px; background: var(--note-line); color: var(--note-ink); font-size: 12px; font-weight: 900; }
 .controls .row .btn { padding: 0 8px; gap: 6px; }
 .tile-stat { background: var(--bg-2); border-radius: 14px; padding: 12px 8px; text-align: center; }
 .tile-stat b { display: block; font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .tile-stat span { font-size: 12px; font-weight: 700; color: var(--ink-2); }
 
 
-.wild-inline { display: inline-block; padding: 0 6px; border-radius: 6px; box-shadow: 0 0 0 1.5px var(--accent); color: #b5442f; font-weight: 900; font-size: 13px; }
+.wild-inline { display: inline-block; padding: 0 6px; border-radius: 6px; box-shadow: 0 0 0 1.5px var(--accent); color: var(--wild-ink); font-weight: 900; font-size: 13px; }
 .keys { font-size: 13px; color: var(--ink-2); margin: 0 0 14px; }
 kbd { font: 800 12px var(--font); background: var(--bg-2); border-radius: 5px; padding: 1px 6px; box-shadow: inset 0 -1px 0 var(--line-2); }
 .win-tile {
+  filter: var(--dim);
   width: 88px; height: 88px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center;
   background: var(--tc, #f3dc87); color: var(--ti, var(--ink)); font-weight: 900; font-size: 30px;
   box-shadow: inset 0 -4px 0 rgba(0,0,0,.08), 0 10px 22px -10px rgba(80,56,30,.5);
@@ -141,3 +143,8 @@ kbd { font: 800 12px var(--font); background: var(--bg-2); border-radius: 5px; p
 /* status chips wrap instead of overflowing on narrow phones */
 .statusbar { align-items: flex-start; }
 .meta { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+
+/* the help picture draws its arrow in ink, so it follows the theme */
+.demo-svg path[stroke] { stroke: var(--ink); }
+.demo-svg marker path { fill: var(--ink); }
+.demo-svg text[fill="#a3988a"] { fill: var(--ink-3); }

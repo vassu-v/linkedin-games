@@ -35,22 +35,23 @@ async function drag(page: Page, [s, d]: Move): Promise<void> {
 }
 
 test.describe('accessibility', () => {
-  test('axe: fresh board, mid-game, help, settings, stats and win', async ({ page }) => {
+  for (const scheme of ['light', 'dark'] as const) test(`axe (${scheme}): fresh board, mid-game, help, settings, stats and win`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
     await open(page, '4M-ACCESS');
-    await expectNoAxeViolations(page, 'fresh board');
+    await expectNoAxeViolations(page, `${scheme} fresh board`);
     const p: Puzzle = await page.evaluate(() => JSON.parse(JSON.stringify(window.TW.puzzle)));
     await drag(page, p.solution[0]);
-    await expectNoAxeViolations(page, 'mid-game');
+    await expectNoAxeViolations(page, `${scheme} mid-game`);
     for (const modal of ['help', 'settings', 'stats']) {
       await page.locator(`#btn-${modal}`).click();
       await expect(page.locator(`#${modal}-modal`)).toHaveClass(/open/);
-      await expectNoAxeViolations(page, `${modal} modal`);
+      await expectNoAxeViolations(page, `${scheme} ${modal} modal`);
       await page.keyboard.press('Escape');
       await expect(page.locator(`#${modal}-modal`)).not.toHaveClass(/open/);
     }
     for (const m of p.solution.slice(1)) await drag(page, m);
     await expect(page.locator('#win-modal')).toHaveClass(/open/, { timeout: 5000 });
-    await expectNoAxeViolations(page, 'win modal');
+    await expectNoAxeViolations(page, `${scheme} win modal`);
   });
 
   test('merges are announced, tiles are labelled, the progress line is live', async ({ page }) => {

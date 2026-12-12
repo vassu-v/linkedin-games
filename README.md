@@ -104,6 +104,7 @@ npm run dev        # build dist/ and serve it at http://localhost:4173
 | **Game e2e** | Real mouse, keyboard and touch input. Covers drawing, merging, resizing, wildcards, full solutions to the win screen, dead ends, Hint, Undo, Solve, seeds, settings and reloads. |
 | **Journeys** | Homepage to win to stats and back, on desktop and on a phone. |
 | **Solver page** | Typing and clicking a board in, every strategy, invalid boards, Twine step-through, and the shareable link. |
+| **Screenshots** | Six key states in light and dark against committed baselines (1% pixel threshold). After a deliberate visual change, update them with `npx playwright test site/tests/visual.spec.ts --update-snapshots` and the *Update screenshots* workflow for Linux. |
 | **Accessibility** | axe-core on every page and game state, modal focus trapping and Escape, screen-reader announcements, reduced motion. |
 | **Site** | Registry integrity, escaping in the card renderer, the 404 page, and checks that template filler is absent. |
 

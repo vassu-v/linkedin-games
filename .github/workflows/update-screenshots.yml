@@ -1,0 +1,38 @@
+name: Update screenshots
+
+# Run by hand (Actions tab, or `gh workflow run update-screenshots.yml`) after a
+# deliberate visual change. It renders the screenshot tests on Linux, the
+# platform CI uses, and uploads the new baselines as an artifact to commit.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Render Linux baselines
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Build and render
+        run: node scripts/build.ts && npx playwright test site/tests/visual.spec.ts --update-snapshots=all
+        env:
+          CI: 'true'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-screenshots
+          path: site/tests/visual.spec.ts-snapshots/*-linux.png
+          retention-days: 7

@@ -12,6 +12,8 @@
   --ink-2: #635a50;
   --ink-3: #9a8f81;
   --rule: #ddd2c1;
+  --on-ink: #fff;
+  --ink-hover: #4a433c;
   --font: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -29,7 +31,7 @@ body {
 }
 a { color: inherit; }
 svg { display: block; }
-.skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 10; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: var(--on-ink); padding: 8px 12px; border-radius: 8px; z-index: 10; }
 .skip:focus { left: 8px; }
 :focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
 
@@ -43,6 +45,8 @@ nav { display: flex; gap: 22px; }
 nav a { text-decoration: none; font-weight: 700; font-size: 15px; color: var(--ink-2); border-bottom: 1.5px solid transparent; }
 nav a:hover { color: var(--ink); border-bottom-color: var(--ink); }
 nav a.install { color: var(--ink); font-weight: 800; }
+.theme-toggle { font: inherit; font-weight: 700; font-size: 15px; color: var(--ink-2); background: none; border: 0; border-bottom: 1.5px solid transparent; padding: 0; cursor: pointer; }
+.theme-toggle:hover { color: var(--ink); border-bottom-color: var(--ink); }
 [hidden] { display: none !important; }
 
 /* ------------------------------------------------------------- intro */
@@ -80,9 +84,9 @@ h1 { margin: 0 0 14px; font-size: clamp(40px, 6.4vw, 68px); line-height: 1; lett
 .actions { margin: 0; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .play {
   display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 12px;
-  background: var(--ink); color: #fff; text-decoration: none; font-weight: 800; font-size: 15px; transition: background .15s;
+  background: var(--ink); color: var(--on-ink); text-decoration: none; font-weight: 800; font-size: 15px; transition: background .15s;
 }
-.play:hover { background: #4a433c; }
+.play:hover { background: var(--ink-hover); }
 .mine { font-size: 14px; font-weight: 700; color: var(--ink-2); }
 
 .game.soon { grid-template-columns: 44px 1fr; padding: 22px 0; }
@@ -114,3 +118,13 @@ h1 { margin: 0 0 14px; font-size: clamp(40px, 6.4vw, 68px); line-height: 1; lett
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* ---------------------------------------------------------- dark theme */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; --bg: #1c1915; --paper: #2a251f; --ink: #efe7da; --ink-2: #c9bdac; --ink-3: #a99c8a; --rule: #3f372e; --on-ink: #1c1915; --ink-hover: #ffffff; }
+  :root:not([data-theme="light"]) .tagline { color: var(--ink); }
+  :root:not([data-theme="light"]) .art { filter: brightness(.82) saturate(.9); }
+}
+:root[data-theme="dark"] { color-scheme: dark; --bg: #1c1915; --paper: #2a251f; --ink: #efe7da; --ink-2: #c9bdac; --ink-3: #a99c8a; --rule: #3f372e; --on-ink: #1c1915; --ink-hover: #ffffff; }
+:root[data-theme="dark"] .tagline { color: var(--ink); }
+:root[data-theme="dark"] .art { filter: brightness(.82) saturate(.9); }

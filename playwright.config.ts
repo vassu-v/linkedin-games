@@ -14,6 +14,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   timeout: 45_000,
+  // Screenshot tests: allow 1% of pixels to differ (antialiasing), never animate.
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' } },
   use: {
     baseURL: REMOTE ?? `http://localhost:${PORT}`,
     trace: 'off',

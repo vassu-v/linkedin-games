@@ -3,12 +3,14 @@ import { test, expect } from '@playwright/test';
 import { expectNoAxeViolations } from '../../shared/tests/axe.ts';
 
 test.describe('accessibility', () => {
-  test('axe: homepage', async ({ page }) => {
+  for (const scheme of ['light', 'dark'] as const) test(`axe (${scheme}): homepage`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/');
-    await expectNoAxeViolations(page, 'homepage');
+    await expectNoAxeViolations(page, `${scheme} homepage`);
   });
 
-  test('axe: solver page, empty, solved and with an error', async ({ page }) => {
+  for (const scheme of ['light', 'dark'] as const) test(`axe (${scheme}): solver page, empty, solved and with an error`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/solver/');
     await expectNoAxeViolations(page, 'solver page');
     await page.getByRole('button', { name: 'Solve' }).click();
@@ -23,7 +25,8 @@ test.describe('accessibility', () => {
     await expectNoAxeViolations(page, 'solver: error');
   });
 
-  test('axe: 404 page', async ({ page }) => {
+  for (const scheme of ['light', 'dark'] as const) test(`axe (${scheme}): 404 page`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/no-such-page/');
     await expectNoAxeViolations(page, '404');
   });

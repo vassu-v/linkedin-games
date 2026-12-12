@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{{SITE_NAME}}: {{SITE_TAGLINE}}</title>
   <meta name="description" content="{{SITE_DESCRIPTION}}" />
-  <meta name="theme-color" content="#f4ede1" />
+  <meta name="theme-color" content="#f4ede1" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#1c1915" media="(prefers-color-scheme: dark)" />
+  <script>try{var t=localStorage.getItem('pl-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
   <meta property="og:type" content="website" />
   <meta property="og:title" content="{{SITE_NAME}}" />
   <meta property="og:description" content="{{SITE_DESCRIPTION}}" />
@@ -36,6 +38,7 @@
       <!--TOOLS-->
       <a href="{{REPO}}" rel="noopener" target="_blank">Source</a>
       <a href="#" class="install" data-install hidden>Install app</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">Dark mode</button>
     </nav>
   </header>
 

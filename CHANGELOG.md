@@ -2,6 +2,14 @@
 
 All notable changes to Puzzle Loom. Versions are git tags.
 
+## v1.9.0
+
+- Dark mode on every page. It follows the system setting, and a toggle (homepage menu, game settings, solver page) saves a choice that every page applies before it first paints.
+  - The fabric patches and number tiles are dimmed in the dark theme so they don't glare, and keep dark text on them.
+  - `theme-color` comes in a light and a dark version, and follows a saved choice.
+  - Every axe check now runs in both themes, so contrast is tested in dark too.
+- Screenshot tests compare six key states (homepage, both games, Quiltwork settings, Twine help, the solver) in light and dark with committed baselines, allowing 1% of pixels to differ. An **Update screenshots** workflow renders the Linux baselines CI uses.
+
 ## v1.8.0
 
 - The two games now share their common UI code instead of keeping two copies. Nothing a player sees changes.

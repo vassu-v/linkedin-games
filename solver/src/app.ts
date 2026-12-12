@@ -3,6 +3,7 @@
    ========================================================================== */
 import * as S from './logic.ts';
 import { setupPWA } from '../../shared/pwa.ts';
+import { setupTheme } from '../../shared/theme.ts';
 import { colorPatches } from '../../patches/src/engine.ts';
 import { PALETTE } from '../../patches/src/palette.ts';
 import { applyMove, tileLabel } from '../../sumbreak/src/engine.ts';
@@ -370,6 +371,7 @@ function fromHash(): boolean {
 window.addEventListener('hashchange', () => { fromHash(); });
 if (!fromHash()) setGame('quiltwork');
 setupPWA();
+setupTheme();
 
 declare global { interface Window { SOLVER: { get outcome(): Outcome | null; get step(): number } } }
 window.SOLVER = { get outcome() { return outcome; }, get step() { return step; } };
