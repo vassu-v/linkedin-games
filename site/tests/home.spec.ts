@@ -23,6 +23,7 @@ test.describe('homepage', () => {
     await page.goto('/');
     await expect(page).toHaveTitle(new RegExp(SITE.name));
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', SITE.description);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', `${SITE.url}/assets/og.png`);
     await expect(page.locator('h1')).toContainText('logic puzzles');
     await expect(page.locator('.card')).toHaveCount(GAMES.length);
     await expect(page.locator('.card.live')).toHaveCount(liveGames().length);

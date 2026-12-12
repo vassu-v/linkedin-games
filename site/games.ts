@@ -42,6 +42,7 @@ export const SITE = {
     'Puzzle Loom is a growing shelf of browser logic puzzles. Every board is generated on demand, ' +
     'checked by a solver to have exactly one solution, and playable offline. Free and open source.',
   repo: 'https://github.com/vassu-v/linkedin-games',
+  url: 'https://puzzle-loom.vercel.app',
 } as const;
 
 export const GAMES: Game[] = [

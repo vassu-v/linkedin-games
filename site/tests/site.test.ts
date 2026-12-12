@@ -36,6 +36,7 @@ describe('game registry', () => {
   test('site metadata is filled in', () => {
     assert.ok(SITE.name && SITE.tagline && SITE.description.length > 60);
     assert.match(SITE.repo, /^https:\/\/github\.com\//);
+    assert.match(SITE.url, /^https:\/\/[^/]+$/, 'absolute URL without trailing slash');
   });
 });
 

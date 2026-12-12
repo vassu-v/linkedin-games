@@ -4,12 +4,16 @@ A patch-cutting logic puzzle in the Shikaku family. Cut the quilt into
 patches so that every square is in exactly one patch and every patch holds
 exactly one clue.
 
-No build step, no dependencies. Open `index.html` directly (it works from
-`file://` and offline), or serve the folder:
+Part of [Puzzle Loom](../README.md). Play it at
+**[puzzle-loom.vercel.app/patches/](https://puzzle-loom.vercel.app/patches/)**, or locally from the repo root:
 
 ```bash
-npx http-server -p 8080 .     # or: python3 -m http.server 8080
+npm install
+npm run dev        # http://localhost:4173/patches/
 ```
+
+The source is strict TypeScript. `src/app.ts` is bundled to `app.js` by `scripts/build.ts`.
+The built folder (`dist/patches/`) is fully static and works offline.
 
 ## How to play
 
@@ -51,7 +55,7 @@ npx http-server -p 8080 .     # or: python3 -m http.server 8080
 
 ## How the generator guarantees a unique solution
 
-The generator works backwards (`src/engine.js`, fully seeded with xmur3 and mulberry32):
+The generator works backwards (`src/engine.ts`, fully seeded with xmur3 and mulberry32):
 
 1. **Cut first.** Recursive guillotine splits divide the grid into rectangles
    of area ≥ 2, sized by board (about one patch per 5–7 cells, max 8–16 cells).
@@ -76,7 +80,7 @@ The generator works backwards (`src/engine.js`, fully seeded with xmur3 and mulb
 Because the win check uses the same rule (`satisfiesVisible`) as the solver,
 any valid partition you find is *the* solution.
 
-## The logic solver (`src/logic.js`)
+## The logic solver (`src/logic.ts`)
 
 The exact solver above only counts solutions. The logic solver solves the way
 a person does: it is sure of each move before making it. For each clue it keeps
@@ -106,53 +110,45 @@ QuiltLogic.nextStep(rows, cols, clues, placedPatches)   // used by Hint
 
 ## Tests
 
+Run these from the repo root:
+
 ```bash
-npm test          # engine + logic solver + e2e
+npm test            # typecheck + unit + e2e
+npm run test:unit   # node --test (TypeScript run natively by Node)
+npm run test:e2e    # Playwright against the local build
 ```
 
-- `tests/engine.test.js`: plain Node asserts.
-  - Solver unit tests: a hand-made 4×4 puzzle, an ambiguous puzzle (2+
-    solutions), an unsolvable one, freeform shapes, and polyomino counts.
-  - **1000-seed property sweep** across every size, difficulty and freeform
-    setting: areas sum to the grid, exact cover, one clue per patch, clues
-    match patches, a unique solution equal to the stored one, and determinism
-    per seed.
-- `tests/solver.test.js`: logic-solver tests.
-  - Hand-made, impossible and ambiguous boards, plus wording checks for the
-    explanations.
-  - **1000 generated boards** are solved step by step. Each must match the
-    stored solution, every step must be legal (no overlap, clue satisfied, one
-    step per clue), and Easy boards must need no guessing.
-  - Solving resumes correctly from partially solved positions (the Hint path).
-- `tests/e2e.test.js`: Playwright (the `playwright` library, Chromium)
-  against the served page, using real mouse and touch input.
-  - Board render and counts.
-  - Valid drag commits.
-  - Two-clue, zero-clue and overlap drags are rejected.
-  - The live dimension label.
-  - Tap to remove.
-  - The full solution played via pointer events on 7×7 medium, 6×6
-    hard + freeform and 10×10 hard: the win modal appears and the timer stops.
-  - Hint, Undo and Clear.
-  - Size and difficulty switching regenerates verified boards.
-  - New Puzzle, then replay by seed.
-  - Freeform painting.
-  - Reload persistence, no-hint mode, stats.
-  - Explained Hint.
-  - Solve: arm then run, wrong patches lifted, step counter, Skip, final board
-    equals the solution, no stats or win modal, timer stopped, state kept after
-    a reload.
-  - New puzzle mid-solve cancels it.
-  - Touch drag and tap on an emulated iPhone.
+- `tests/engine.test.ts`: exact-solver unit tests (hand-made, ambiguous and
+  unsolvable boards, polyomino counts), seed codes, RNG and shape helpers, plus
+  a **1000-seed property sweep** across every size, difficulty and freeform
+  setting. The sweep checks that boards are exact partitions with one clue per
+  patch, that clues match their patches, that the solution is unique and equal
+  to the stored one, and that each seed is deterministic.
+- `tests/solver.test.ts`: the logic solver on hand-made boards and **1000
+  generated boards**. Every step must be legal and explained, and the result
+  must equal the stored solution. Partial positions (the Hint path) must resume
+  correctly.
+- `tests/game.spec.ts`: Playwright Test against the built page, using real
+  mouse input and CDP touch.
+  - Rendering, and valid, invalid and overlapping drags.
+  - The live preview, tap-to-remove, and freeform painting.
+  - Full solutions on 7×7, 6×6 freeform and 10×10: the win modal appears, the
+    timer stops, and the share text is produced.
+  - Stats, explained Hint, Undo, Clear (keyboard too), and the Solve flow.
+  - Mid-solve cancel, settings, seed replay and URL-hash boards.
+  - Reload persistence, the clipboard, no-hint mode and the home link.
+  - Touch on a phone.
+- `tests/helpers.ts`: shared helpers and a fixture that fails any test with a
+  console error.
 
 ## Files
 
 ```
-index.html            markup + modals
-style.css             the look (fabric palette, stitched patches)
-src/engine.js         RNG, generator, exact solver (shared by the game and the tests)
-src/logic.js          step-by-step logic solver + explanations (Hint, Solve, ratings)
-src/app.js            rendering, input, timer, hints, stats, persistence, audio
-assets/fonts/         Nunito (SIL OFL 1.1), bundled for offline use
-tests/                engine + e2e tests
+index.html        markup + modals
+style.css         the look (fabric palette, stitched patches)
+src/engine.ts     RNG, generator, exact solver (shared by the game and the tests)
+src/logic.ts      step-by-step logic solver + explanations (Hint, Solve, ratings)
+src/app.ts        rendering, input, timer, hints, solve, stats, persistence, audio
+preview.ts        homepage card art: a real solved board as SVG
+tests/            unit tests (*.test.ts) and Playwright specs (*.spec.ts)
 ```
