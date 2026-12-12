@@ -6,6 +6,12 @@ import { setupPWA } from '../../shared/pwa.ts';
 import * as L from './logic.ts';
 import { applyPatch, edgesOf, resizeRect } from './edit.ts';
 import { PALETTE } from './palette.ts';
+import { makeGenerator } from '../../shared/generate.ts';
+
+/** generate() runs in a module worker (worker.js), or here if workers fail. */
+const generator = makeGenerator<Parameters<typeof E.generate>[0], Puzzle>('worker.js', E.generate);
+let loadSeq = 0;                 // the latest board asked for wins
+let generating = false;          // no drawing on the old board while a new one is stitched
 import type { EditResult } from './edit.ts';
 import type { Clue, Difficulty, Patch, Puzzle } from './engine.ts';
 import type { Step } from './logic.ts';
@@ -106,8 +112,26 @@ function loadPuzzle(code: string, opts: { restore?: boolean } = {}): boolean {
   settings.difficulty = parsed.difficulty;
   settings.freeform = parsed.freeform;
   saveSettings();
+  const seq = ++loadSeq;
+  const stitching = $('#stitching');
+  stitching.hidden = false;
+  generating = true;
+  void generator.generate(parsed).then((p) => {
+    if (seq !== loadSeq) return;
+    generating = false;
+    stitching.hidden = true;
+    applyPuzzle(p, opts);
+  }, (err: unknown) => {
+    if (seq !== loadSeq) return;
+    generating = false;
+    stitching.hidden = true;
+    toast(`Could not make that board: ${err instanceof Error ? err.message : String(err)}`);
+  });
+  return true;
+}
 
-  P = E.generate(parsed);
+function applyPuzzle(p: Puzzle, opts: { restore?: boolean }): void {
+  P = p;
   N = P.rows * P.cols;
   clueAt = new Int32Array(N).fill(-1);
   for (const c of P.clues) clueAt[c.r * P.cols + c.c] = c.id;
@@ -135,18 +159,11 @@ function loadPuzzle(code: string, opts: { restore?: boolean } = {}): boolean {
   if (state.started && !state.solved) startClock();
   if (state.solved) { board.classList.add('won'); $('#timer-wrap').classList.add('done'); }
   save();
-  return true;
 }
 
 function newPuzzle(code?: string): void {
   closeModals();
-  const stitching = $('#stitching');
-  stitching.hidden = false;
-  // Let the overlay paint before the (usually ~ms) generation runs.
-  requestAnimationFrame(() => setTimeout(() => {
-    loadPuzzle(code ?? E.makeCode(settings, E.randomToken()));
-    stitching.hidden = true;
-  }, 10));
+  loadPuzzle(code ?? E.makeCode(settings, E.randomToken()));
 }
 
 /* ============================================================= BOARD -- */
@@ -274,7 +291,7 @@ function cellFromPoint(x: number, y: number, clamp: boolean): number {
 }
 
 board.addEventListener('pointerdown', (e) => {
-  if (state.solved || solving || drag || e.button > 0) return;
+  if (generating || state.solved || solving || drag || e.button > 0) return;
   const cell = cellFromPoint(e.clientX, e.clientY, false);
   if (cell < 0) return;
   e.preventDefault();

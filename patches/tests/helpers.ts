@@ -28,7 +28,9 @@ export async function open(page: Page, code?: string): Promise<void> {
     }
   });
   await page.goto(`/patches/${code ? `#${code}` : ''}`);
-  await page.waitForFunction(() => Boolean(window.QW?.puzzle));
+  // Boards are generated in a worker, so wait for this one (not the previous board).
+  if (code) await page.waitForFunction((c) => window.QW?.puzzle?.seed === c, code.toUpperCase());
+  else await page.waitForFunction(() => Boolean(window.QW?.puzzle));
 }
 
 export const puzzle = (page: Page): Promise<PuzzleView> => page.evaluate(() => {

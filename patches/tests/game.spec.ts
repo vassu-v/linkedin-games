@@ -4,7 +4,7 @@ const rectCells = (r0: number, c0: number, r1: number, c1: number, cols: number)
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) out.push(r * cols + c);
   return out;
 };
-import { generate, bbox, isRectangle } from '../src/engine.ts';
+import { generate, bbox, isRectangle, parseCode } from '../src/engine.ts';
 import { applyPatch } from '../src/edit.ts';
 import type { Patch } from '../src/engine.ts';
 import {
@@ -367,6 +367,8 @@ test.describe('settings, seeds and persistence', () => {
     for (const [size, diff] of [['5', 'easy'], ['10', 'hard'], ['8', 'medium'], ['6', 'hard']] as const) {
       await page.locator(`#seg-size button[data-v="${size}"]`).click();
       await page.locator(`#seg-diff button[data-v="${diff}"]`).click();
+      // Generation runs in a worker: wait for the board made with these settings.
+      await page.waitForFunction(([sz, d]) => window.QW.puzzle.rows === Number(sz) && window.QW.puzzle.difficulty === d, [size, diff] as const);
       const P = await puzzle(page);
       expect(P.rows).toBe(Number(size));
       expect(P.difficulty).toBe(diff);
@@ -379,6 +381,7 @@ test.describe('settings, seeds and persistence', () => {
       if (diff === 'easy') expect(P.clues.every((c) => c.showArea && c.showBadge)).toBe(true);
     }
     await page.locator('label.toggle:has(#opt-freeform)').click();
+    await page.waitForFunction(() => window.QW.puzzle.freeform);
     const P = await puzzle(page);
     expect(P.freeform).toBe(true);
     expect(P.seed).toMatch(/F-/);
@@ -493,5 +496,24 @@ test.describe('mobile @mobile', () => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     expect(await patchCount(page)).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});
+
+test.describe('generation off the main thread', () => {
+  test('a slow 10×10 board is stitched in a worker and matches the engine', async ({ page }) => {
+    // One of the slowest 10×10 bent-patch seeds: over a second to generate.
+    const SLOW = '10HF-Q1';
+    await open(page, '7M-JULIET');
+    await page.evaluate((c) => window.QW.load(c), SLOW);
+    await expect(page.locator('#stitching')).toBeVisible();
+    await page.locator('#btn-settings').click();                       // the page still responds
+    await expect(page.locator('#settings-modal')).toHaveClass(/open/);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction((c) => window.QW.puzzle.seed === c, SLOW, { timeout: 20_000 });
+    await expect(page.locator('#stitching')).toBeHidden();
+    const P = await puzzle(page);
+    const ref = generate(parseCode(SLOW)!);
+    expect(P.clues).toEqual(ref.clues);
+    await expect(page.locator('#board .cell')).toHaveCount(100);
   });
 });

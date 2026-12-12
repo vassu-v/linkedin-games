@@ -2,6 +2,14 @@
 
 All notable changes to Puzzle Loom. Versions are git tags.
 
+## v1.5.0
+
+- Boards are generated in a module worker, so the page stays responsive while a slow board is made (a few 6×6 Twine boards take about 3 s, a few 10×10 Quiltwork boards over 1 s).
+  - Same board for the same seed as before; the "Weaving…" and stitching overlays stay.
+  - If workers are unavailable or the worker fails, generation falls back to the main thread.
+  - When several boards are asked for quickly, only the last one is shown.
+- Tests: browser checks that input keeps working while a slow board generates, the no-worker fallback and the request race; unit tests for the worker helper.
+
 ## v1.4.0
 
 - A **Solver** page at `/solver/`, linked from the homepage.

@@ -22,8 +22,8 @@ rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 cpSync(join(ROOT, 'shared'), join(DIST, 'shared'), { recursive: true, filter: (f) => !f.endsWith('.ts') });
 
-const bundle = (entry: string, outfile: string) => build({
-  entryPoints: [entry], outfile, bundle: true, format: 'iife', target: 'es2020',
+const bundle = (entry: string, outfile: string, format: 'iife' | 'esm' = 'iife') => build({
+  entryPoints: [entry], outfile, bundle: true, format, target: 'es2020',
   minify: true, sourcemap: true, legalComments: 'none', logLevel: 'warning',
 });
 
@@ -43,6 +43,8 @@ async function buildFolder(slug: string): Promise<void> {
   const page = join(out, 'index.html');
   writeFileSync(page, readFileSync(page, 'utf8').replaceAll('{{SITE_URL}}', SITE.url));
   await bundle(join(src, 'src', 'app.ts'), join(out, 'app.js'));
+  // An optional src/worker.ts becomes worker.js, loaded as a module worker.
+  if (existsSync(join(src, 'src', 'worker.ts'))) await bundle(join(src, 'src', 'worker.ts'), join(out, 'worker.js'), 'esm');
 }
 
 const previews: Record<string, string> = {};

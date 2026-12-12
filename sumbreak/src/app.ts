@@ -5,6 +5,10 @@ import * as T from './engine.ts';
 import { setupPWA } from '../../shared/pwa.ts';
 import type { Difficulty, Flavour, Move, Puzzle, WildMode } from './engine.ts';
 import { tileStyle } from './colors.ts';
+import { makeGenerator } from '../../shared/generate.ts';
+
+/** generate() runs in a module worker (worker.js), or here if workers fail. */
+const generator = makeGenerator<Parameters<typeof T.generate>[0], Puzzle>('worker.js', T.generate);
 
 /* ------------------------------------------------------------ helpers -- */
 const $ = <E extends HTMLElement = HTMLElement>(s: string): E => {
@@ -67,12 +71,35 @@ const ghost = $('#ghost');
 let cellEls: HTMLElement[] = [];
 
 /* ============================================================ PUZZLE -- */
+let loadSeq = 0;                  // the latest board asked for wins
+
+/** Start generating the board for `code`. Returns false if the code is not valid. */
 function loadPuzzle(code: string, opts: { restore?: boolean } = {}): boolean {
   const parsed = T.parseCode(code, settings);
   if (!parsed) return false;
   Object.assign(settings, { size: parsed.size, difficulty: parsed.difficulty, wildcards: parsed.wildcards, flavour: parsed.flavour });
   saveSettings();
-  P = T.generate(parsed);
+  const seq = ++loadSeq;
+  cancelSolve();
+  const weaving = $('#weaving');
+  weaving.hidden = false;
+  busy = true;                    // no moves on the old board while the new one is woven
+  void generator.generate(parsed).then((p) => {
+    if (seq !== loadSeq) return;
+    busy = false;
+    weaving.hidden = true;
+    applyPuzzle(p, opts);
+  }, (err: unknown) => {
+    if (seq !== loadSeq) return;
+    busy = false;
+    weaving.hidden = true;
+    toast(`Could not make that board: ${err instanceof Error ? err.message : String(err)}`);
+  });
+  return true;
+}
+
+function applyPuzzle(p: Puzzle, opts: { restore?: boolean }): void {
+  P = p;
   n = P.size;
   solver = new T.Solver(n);
   cancelSolve();
@@ -104,17 +131,11 @@ function loadPuzzle(code: string, opts: { restore?: boolean } = {}): boolean {
   if (state.autoSolved) { board.classList.add('won'); showNotice(solvedText(state.moves.length)); }
   else checkEnd(false);
   save();
-  return true;
 }
 
 function newPuzzle(code?: string): void {
   closeModals();
-  const weaving = $('#weaving');
-  weaving.hidden = false;
-  requestAnimationFrame(() => setTimeout(() => {
-    loadPuzzle(code ?? T.makeCode(settings, T.randomToken()));
-    weaving.hidden = true;
-  }, 10));
+  loadPuzzle(code ?? T.makeCode(settings, T.randomToken()));
 }
 
 /* ============================================================= BOARD -- */

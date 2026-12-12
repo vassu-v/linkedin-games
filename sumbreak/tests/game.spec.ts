@@ -22,7 +22,8 @@ async function open(page: Page, code: string): Promise<void> {
     }
   });
   await page.goto(`/sumbreak/#${code}`);
-  await page.waitForFunction(() => Boolean(window.TW?.puzzle));
+  // Boards are generated in a worker, so wait for this one (not the previous board).
+  await page.waitForFunction((c) => window.TW?.puzzle?.seed === c, code.toUpperCase());
 }
 const puzzle = (page: Page): Promise<Puzzle> => page.evaluate(() => JSON.parse(JSON.stringify(window.TW.puzzle)));
 const cells = (page: Page): Promise<number[]> => page.evaluate(() => window.TW.state.cells.slice());
@@ -394,6 +395,11 @@ test.describe('settings and seeds', () => {
       await page.locator(`#seg-diff button[data-v="${diff}"]`).click();
       await page.locator(`#seg-wild button[data-v="${wild}"]`).click();
       await page.locator(`#seg-flavour button[data-v="${flav}"]`).click();
+      // Generation runs in a worker: wait for the board made with these settings.
+      await page.waitForFunction(([sz, d, w, f]) => {
+        const q = window.TW.puzzle;
+        return q.size === Number(sz) && q.difficulty === d && q.wildcards === w && q.flavour === f;
+      }, [size, diff, wild, flav] as const);
       const p = await puzzle(page);
       const n = Number(size);
       expect([p.size, p.difficulty, p.wildcards, p.flavour]).toEqual([n, diff, wild, flav]);
@@ -407,6 +413,65 @@ test.describe('settings and seeds', () => {
     await open(page, '3E-HOME01');
     await page.locator('#btn-home').click();
     await expect(page).toHaveURL(/\/$/);
+  });
+});
+
+test.describe('generation off the main thread', () => {
+  // One of the slowest 6×6 seeds in the 1000-seed sweep: about 3 s to generate.
+  const SLOW = '6EWW-G922';
+
+  test('a slow 6×6 board generates in a worker while the page stays responsive', async ({ page }) => {
+    test.slow();
+    await open(page, '4M-KILO10');
+    // Record the longest gap between animation frames while the board is woven.
+    await page.evaluate(() => {
+      const w = window as unknown as { gaps: number[]; stopGaps: boolean };
+      w.gaps = [];
+      w.stopGaps = false;
+      let last = performance.now();
+      const tick = (now: number) => { w.gaps.push(now - last); last = now; if (!w.stopGaps) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+    await page.evaluate((code) => window.TW.load(code), SLOW);
+    await expect(page.locator('#weaving')).toBeVisible();
+    // Input still works while it weaves.
+    await page.locator('#btn-settings').click();
+    await expect(page.locator('#settings-modal')).toHaveClass(/open/);
+    await page.locator('#seed-input').fill('typing works');
+    await expect(page.locator('#seed-input')).toHaveValue('typing works');
+    await expect(page.locator('#weaving')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction((code) => window.TW.puzzle.seed === code, SLOW, { timeout: 30_000 });
+    await expect(page.locator('#weaving')).toBeHidden();
+    const longest = await page.evaluate(() => {
+      const w = window as unknown as { gaps: number[]; stopGaps: boolean };
+      w.stopGaps = true;
+      return Math.max(...w.gaps);
+    });
+    expect(longest, 'no long main-thread stall').toBeLessThan(600);
+    // The worker's board is the same one the engine makes for that seed.
+    expect(await cells(page)).toEqual(T.generate(T.parseCode(SLOW)!).cells);
+    await expect(page.locator('#board .tile')).toHaveCount(36);
+  });
+
+  test('without workers, boards are generated on the main thread instead', async ({ page }) => {
+    await page.addInitScript(() => { Reflect.deleteProperty(window, 'Worker'); });
+    await open(page, '5M-NOWORK');
+    expect(await page.evaluate(() => typeof Worker)).toBe('undefined');
+    expect(await cells(page)).toEqual(T.generate(T.parseCode('5M-NOWORK')!).cells);
+    await page.locator('#btn-new').click();
+    await page.waitForFunction(() => window.TW.puzzle.seed !== '5M-NOWORK');
+    await expect(page.locator('#weaving')).toBeHidden();
+    await expect(page.locator('#board .tile')).toHaveCount(25);
+  });
+
+  test('only the last board asked for is shown when several are requested quickly', async ({ page }) => {
+    await open(page, '4M-KILO10');
+    await page.evaluate(() => { window.TW.load('6EWW-G922'); window.TW.load('3E-LAST01'); });
+    await page.waitForFunction(() => window.TW.puzzle.seed === '3E-LAST01');
+    await page.waitForTimeout(4000);                                     // the slow board finishes meanwhile
+    expect(await page.evaluate(() => window.TW.puzzle.seed)).toBe('3E-LAST01');
+    await expect(page.locator('#board .tile')).toHaveCount(9);
   });
 });
 
