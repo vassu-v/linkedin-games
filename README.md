@@ -117,6 +117,7 @@ site/          homepage: games.ts (the registry), render.ts, home.ts, styles, te
 solver/        the solve-your-own-board page: src/logic.ts (no DOM), src/app.ts, tests
 patches/       Quiltwork: src/ (engine, logic, edit, app), solver/ (library + CLI + benchmarks), tests
 sumbreak/      Twine: src/ (engine, app), solver/ (library + CLI + benchmarks), tests
+shared/        code both games use: ui.ts, modal.ts, announce.ts, generate.ts (worker), base.css, pwa.ts, sw.ts
 shared/fonts/  Nunito (SIL OFL 1.1), used by every page
 scripts/       build.ts (esbuild → dist/), serve.ts (local static server)
 docs/          README images

@@ -103,7 +103,7 @@ test.describe('offline', () => {
 
   test('the service worker precaches every page and asset, and nothing it does not need', async ({ request }) => {
     const sw = await (await request.get('/sw.js')).text();
-    for (const url of ['"/"', ...liveGames().map((g) => `"/${g.slug}/"`), '"/home.js"', '"/manifest.webmanifest"']) expect(sw).toContain(url);
+    for (const url of ['"/"', ...liveGames().map((g) => `"/${g.slug}/"`), '"/home.js"', '"/manifest.webmanifest"', '"/shared/base.css"']) expect(sw).toContain(url);
     for (const g of liveGames()) expect(sw).toContain(`"/${g.slug}/app.js"`);
     expect(sw).not.toContain('.map"');
     expect(sw).not.toContain('index.html"');

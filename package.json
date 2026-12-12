@@ -1,6 +1,6 @@
 {
   "name": "puzzle-loom",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "description": "Puzzle Loom: small logic puzzles for the browser (Quiltwork and Twine). Every board is generated on demand and checked by a solver.",
   "keywords": [

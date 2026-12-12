@@ -20,7 +20,7 @@ const t0 = Date.now();
 
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
-cpSync(join(ROOT, 'shared'), join(DIST, 'shared'), { recursive: true, filter: (f) => !f.endsWith('.ts') });
+cpSync(join(ROOT, 'shared'), join(DIST, 'shared'), { recursive: true, filter: (f) => !f.endsWith('.ts') && !/[\\/]tests$/.test(f) });
 
 const bundle = (entry: string, outfile: string, format: 'iife' | 'esm' = 'iife') => build({
   entryPoints: [entry], outfile, bundle: true, format, target: 'es2020',

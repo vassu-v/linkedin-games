@@ -2,6 +2,14 @@
 
 All notable changes to Puzzle Loom. Versions are git tags.
 
+## v1.8.0
+
+- The two games now share their common UI code instead of keeping two copies. Nothing a player sees changes.
+  - `shared/ui.ts`: DOM helpers, storage, toast, clipboard copy, the clock, stats bookkeeping, the sound synth and the two-tap Solve button.
+  - `shared/modal.ts` and `shared/announce.ts` (from v1.7.0) for modals and screen-reader announcements.
+  - `shared/base.css`: the 101 style rules both games had word for word. Each game's own stylesheet is less than half its old size.
+- Unit tests for the shared helpers. The existing browser suite passed unchanged, and screenshots of eight game states were identical before and after.
+
 ## v1.7.0
 
 - Accessibility pass, checked by axe-core (WCAG 2.2 A and AA) on the homepage, the 404 page, the solver page and each game: fresh board, mid-game, help, settings, stats and the win sheet.

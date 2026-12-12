@@ -4,6 +4,10 @@
 import * as E from './engine.ts';
 import { setupPWA } from '../../shared/pwa.ts';
 import { setupModals } from '../../shared/modal.ts';
+import {
+  $, $$, plural, sleep, escapeHtml, store, fmtTime, createToast, copyText, createClock, createSynth, createSolveArm,
+  EMPTY_STATS, readStats, recordSolve,
+} from '../../shared/ui.ts';
 import { announce } from '../../shared/announce.ts';
 import * as L from './logic.ts';
 import { applyPatch, edgesOf, resizeRect } from './edit.ts';
@@ -19,15 +23,8 @@ import type { Clue, Difficulty, Patch, Puzzle } from './engine.ts';
 import type { Step } from './logic.ts';
 
 /* ------------------------------------------------------------ helpers -- */
-const $ = <T extends HTMLElement = HTMLElement>(s: string): T => {
-  const el = document.querySelector<T>(s);
-  if (!el) throw new Error(`Missing element ${s}`);
-  return el;
-};
-const $$ = <T extends HTMLElement = HTMLElement>(s: string): T[] => Array.from(document.querySelectorAll<T>(s));
 const sortCells = (cells: readonly number[]) => cells.slice().sort((a, b) => a - b);
 const cellKey = (cells: readonly number[]) => sortCells(cells).join(',');
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const DIFF_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const DIFF_NOTE: Record<Difficulty, string> = {
@@ -43,20 +40,11 @@ const GLYPHS: Record<Clue['badge'], string> = {
 };
 
 /* ------------------------------------------------------------ storage -- */
-const store = {
-  get<T>(k: string, d: T): T {
-    try { const v = localStorage.getItem(k); return v == null ? d : (JSON.parse(v) as T); } catch { return d; }
-  },
-  set(k: string, v: unknown): void {
-    try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ }
-  },
-};
 
 interface Settings {
   size: number; difficulty: Difficulty; freeform: boolean;
   showTimer: boolean; hardcore: boolean; sound: boolean; seenHelp: boolean;
 }
-interface Stats { solved: number; totalMs: number; noHint: number; best: Record<string, number>; solvedSeeds: string[] }
 interface Progress { code: string; patches: Patch[]; elapsed: number; hints: number; solved: boolean; autoSolved: boolean }
 /** 'snapshot' restores the whole board (Clear, overlaps, resizes). */
 type UndoAction = { type: 'add' | 'remove'; patch: Patch } | { type: 'snapshot'; patches: Patch[] };
@@ -70,7 +58,6 @@ interface Drag {
   target: number;
 }
 
-const EMPTY_STATS: Stats = { solved: 0, totalMs: 0, noHint: 0, best: {}, solvedSeeds: [] };
 const settings: Settings = {
   size: 7, difficulty: 'medium', freeform: false, showTimer: true, hardcore: false, sound: true, seenHelp: false,
   ...store.get<Partial<Settings>>('qw-settings', {}),
@@ -95,15 +82,16 @@ const state = {
 };
 let drag: Drag | null = null;
 let solving: { skip: boolean } | null = null;
-let solveArmed: ReturnType<typeof setTimeout> | null = null;
-let timerHandle: ReturnType<typeof setInterval> | null = null;
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 /* ---------------------------------------------------------- elements -- */
 const board = $('#board');
 const preview = $('#preview');
 const previewLabel = $('#preview-label');
 let cellEls: HTMLElement[] = [];
+const toaster = createToast($('#toast'));
+const toast = (msg: string) => toaster.show(msg);
+const hideToast = () => toaster.hide();
+const solveArm = createSolveArm($('#btn-solve'), $('#solve-label'), toaster);
 
 /* ============================================================ PUZZLE -- */
 function loadPuzzle(code: string, opts: { restore?: boolean } = {}): boolean {
@@ -524,21 +512,13 @@ function clearHint(): void {
 }
 function showReason(html: string): void { $('#reason-text').innerHTML = html; $('#reason').hidden = false; }
 function hideReason(): void { $('#reason').hidden = true; }
-const escapeHtml = (t: string) => t.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch as '&' | '<' | '>']);
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /* ============================================================= SOLVE -- */
 /** Tap once to arm, again to run. While it runs the button skips to the end. */
 async function solveBoard(): Promise<void> {
   if (solving) { solving.skip = true; return; }
   if (state.solved || settings.hardcore) return;
-  if (!solveArmed) {
-    $('#btn-solve').classList.add('armed');
-    $('#solve-label').textContent = 'Sure?';
-    solveArmed = setTimeout(disarmSolve, 2600);
-    toast('Tap again to let the solver finish this board.');
-    return;
-  }
+  if (!solveArm.armed()) { solveArm.arm(); return; }
   disarmSolve();
   hideToast();                                   // the "tap again" prompt has done its job
   const run = (solving = { skip: false });
@@ -592,12 +572,7 @@ async function solveBoard(): Promise<void> {
   audio.play('win');
   save();
 }
-function disarmSolve(): void {
-  if (solveArmed) clearTimeout(solveArmed);
-  solveArmed = null;
-  $('#btn-solve').classList.remove('armed');
-  if (!solving) $('#solve-label').textContent = 'Solve';
-}
+function disarmSolve(): void { solveArm.disarm(!!solving); }
 function cancelSolve(): void {
   solving = null;
   disarmSolve();
@@ -685,26 +660,12 @@ function confetti(): void {
 }
 
 /* ============================================================= TIMER -- */
-const now = () => performance.now();
-const elapsedNow = () => state.elapsed + (state.startedAt != null ? now() - state.startedAt : 0);
-function startClock(): void {
-  if (state.startedAt != null || state.solved) return;
-  state.startedAt = now();
-  if (timerHandle) clearInterval(timerHandle);
-  timerHandle = setInterval(tickTimer, 250);
-}
-function stopClock(): void {
-  if (state.startedAt != null) { state.elapsed += now() - state.startedAt; state.startedAt = null; }
-  if (timerHandle) clearInterval(timerHandle);
-  timerHandle = null;
-  tickTimer();
-}
-function tickTimer(): void { $('#timer').textContent = fmt(elapsedNow()); }
-function fmt(ms: number): string {
-  const s = Math.floor(ms / 1000), m = Math.floor(s / 60);
-  const ss = String(s % 60).padStart(2, '0');
-  return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
-}
+const clock = createClock(state, (ms) => { $('#timer').textContent = fmtTime(ms); });
+const elapsedNow = clock.elapsed;
+const startClock = clock.start;
+const stopClock = clock.stop;
+const tickTimer = clock.tick;
+const fmt = fmtTime;
 // Pause while the tab is hidden; resume on return.
 document.addEventListener('visibilitychange', () => {
   if (!P || state.solved || !state.started || solving) return;
@@ -716,20 +677,10 @@ window.addEventListener('pagehide', () => save());
 /* ============================================================= STATS -- */
 const statKey = () => `${P.size}-${P.difficulty}${P.freeform ? '-f' : ''}`;
 function recordStats(ms: number): { pb: boolean; best?: number } {
-  const s = { ...EMPTY_STATS, ...store.get<Partial<Stats>>('qw-stats', {}) };
-  if (s.solvedSeeds.includes(P.seed)) return { pb: false, best: s.best[statKey()] };
-  s.solved++;
-  s.totalMs += ms;
-  if (!state.hints) s.noHint++;
-  s.solvedSeeds = s.solvedSeeds.concat(P.seed).slice(-300);
-  const k = statKey(), prev = s.best[k];
-  const pb = prev == null || ms < prev;
-  if (pb) s.best[k] = Math.round(ms);
-  store.set('qw-stats', s);
-  return { pb: pb && prev != null, best: prev };
+  return recordSolve('qw-stats', { seed: P.seed, bucket: statKey(), ms, hints: state.hints });
 }
 function renderStats(): void {
-  const s = { ...EMPTY_STATS, ...store.get<Partial<Stats>>('qw-stats', {}) };
+  const s = readStats('qw-stats');
   $('#stat-tiles').innerHTML =
     `<div class="tile"><b>${s.solved}</b><span>Solved</span></div>` +
     `<div class="tile"><b>${s.solved ? fmt(s.totalMs / s.solved) : '–'}</b><span>Avg time</span></div>` +
@@ -774,17 +725,6 @@ function syncChrome(): void {
   $<HTMLInputElement>('#opt-sound').checked = settings.sound;
 }
 
-function hideToast(): void {
-  if (toastTimer) clearTimeout(toastTimer);
-  $('#toast').classList.remove('show');
-}
-function toast(msg: string): void {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
-}
 
 // Modals: inert when closed, focus trapped while open, Escape closes (shared/modal.ts).
 const modals = setupModals();
@@ -796,17 +736,7 @@ document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
 });
 
-async function copy(text: string, okMsg: string): Promise<void> {
-  try { await navigator.clipboard.writeText(text); toast(okMsg); }
-  catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); toast(okMsg); } catch { toast(text); }
-    ta.remove();
-  }
-}
+const copy = (text: string, okMsg: string) => copyText(text, okMsg, toaster);
 
 /* ------------------------------------------------------------- wiring -- */
 const newPuzzleKeepSettings = () => loadPuzzle(E.makeCode(settings, E.randomToken()));
@@ -854,46 +784,14 @@ window.addEventListener('resize', () => { if (drag) updatePreview(); });
 /* ============================================================= AUDIO -- */
 type SoundName = 'place' | 'placeWarn' | 'remove' | 'bad' | 'hint' | 'win';
 /** Tiny synthesized sounds: no asset files, works offline. */
-const audio = (() => {
-  let ctx: AudioContext | null = null;
-  const ensure = (): AudioContext | null => {
-    if (!settings.sound) return null;
-    if (!ctx) {
-      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) return null;
-      try { ctx = new Ctor(); } catch { return null; }
-    }
-    if (ctx.state === 'suspended') void ctx.resume();
-    return ctx;
-  };
-  const tone = (f0: number, f1: number, dur: number, type: OscillatorType = 'sine', vol = 0.12, delay = 0) => {
-    const c = ensure();
-    if (!c) return;
-    const t = c.currentTime + delay;
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f0, t);
-    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(c.destination);
-    o.start(t);
-    o.stop(t + dur + 0.02);
-  };
-  const sounds: Record<SoundName, () => void> = {
-    place: () => { tone(520, 880, 0.12, 'sine', 0.11); tone(1040, 1300, 0.08, 'triangle', 0.03, 0.02); },
-    placeWarn: () => tone(420, 520, 0.12, 'sine', 0.09),
-    remove: () => tone(600, 300, 0.1, 'sine', 0.07),
-    bad: () => tone(180, 120, 0.16, 'triangle', 0.09),
-    hint: () => { tone(880, 880, 0.09, 'sine', 0.06); tone(1320, 1320, 0.12, 'sine', 0.05, 0.08); },
-    win: () => [523, 659, 784, 1047].forEach((f, k) => tone(f, f * 1.01, 0.35, 'triangle', 0.09, k * 0.09)),
-  };
-  return {
-    play: (n: SoundName) => { try { sounds[n](); } catch { /* ignore */ } },
-    unlock: () => void ensure(),
-  };
-})();
+const audio = createSynth<SoundName>(() => settings.sound, (tone) => ({
+  place: () => { tone(520, 880, 0.12, 'sine', 0.11); tone(1040, 1300, 0.08, 'triangle', 0.03, 0.02); },
+  placeWarn: () => tone(420, 520, 0.12, 'sine', 0.09),
+  remove: () => tone(600, 300, 0.1, 'sine', 0.07),
+  bad: () => tone(180, 120, 0.16, 'triangle', 0.09),
+  hint: () => { tone(880, 880, 0.09, 'sine', 0.06); tone(1320, 1320, 0.12, 'sine', 0.05, 0.08); },
+  win: () => [523, 659, 784, 1047].forEach((f, k) => tone(f, f * 1.01, 0.35, 'triangle', 0.09, k * 0.09)),
+}));
 
 /* ============================================================== BOOT -- */
 setupPWA();
