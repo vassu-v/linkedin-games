@@ -3,6 +3,8 @@
    ========================================================================== */
 import * as E from './engine.ts';
 import * as L from './logic.ts';
+import { applyPatch, edgesOf, resizeRect } from './edit.ts';
+import type { EditResult } from './edit.ts';
 import type { Clue, Difficulty, Patch, Puzzle } from './engine.ts';
 import type { Step } from './logic.ts';
 
@@ -52,9 +54,17 @@ interface Settings {
 }
 interface Stats { solved: number; totalMs: number; noHint: number; best: Record<string, number>; solvedSeeds: string[] }
 interface Progress { code: string; patches: Patch[]; elapsed: number; hints: number; solved: boolean; autoSolved: boolean }
-type UndoAction = { type: 'add' | 'remove'; patch: Patch } | { type: 'reset'; patches: Patch[] };
+/** 'snapshot' restores the whole board (Clear, overlaps, resizes). */
+type UndoAction = { type: 'add' | 'remove'; patch: Patch } | { type: 'snapshot'; patches: Patch[] };
 interface Hint { cells: number[]; bad: boolean; clue?: number }
-interface Drag { id: number; start: number; cur: number; moved: boolean; mode: 'rect' | 'paint'; path: number[] }
+interface Drag {
+  id: number; start: number; cur: number; moved: boolean;
+  /** rect: draw a new rectangle · paint: draw an any-shape patch · resize: drag a patch's edge */
+  mode: 'rect' | 'paint' | 'resize';
+  path: number[];
+  /** resize: index of the patch being resized; paint: index of the patch being repainted (or -1) */
+  target: number;
+}
 
 const EMPTY_STATS: Stats = { solved: 0, totalMs: 0, noHint: 0, best: {}, solvedSeeds: [] };
 const settings: Settings = {
@@ -225,6 +235,13 @@ function render(popPatch?: Patch): void {
       if (b && rr && !same(i, i + C + 1)) cls.push('nbr');
       if (!patchOk(p)) cls.push('warn');
       if (popPatch === p) cls.push('pop');
+      if (E.isRectangle(p.cells, C)) {
+        const ed = edgesOf(i, p.cells, C);
+        if (ed.n) cls.push('e-n');
+        if (ed.s) cls.push('e-s');
+        if (ed.w) cls.push('e-w');
+        if (ed.e) cls.push('e-e');
+      }
       el.dataset.patch = String(p.clue);
     } else {
       delete el.dataset.patch;
@@ -268,8 +285,12 @@ board.addEventListener('pointerdown', (e) => {
   audio.unlock();
   try { board.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
   const id = clueAt[cell];
-  const paint = id >= 0 && owner[cell] < 0 && P.clues[id].showBadge && P.clues[id].badge === 'free';
-  drag = { id: e.pointerId, start: cell, cur: cell, moved: false, mode: paint ? 'paint' : 'rect', path: [cell] };
+  const isFreeClue = id >= 0 && P.clues[id].showBadge && P.clues[id].badge === 'free';
+  const pi = owner[cell];
+  let mode: Drag['mode'] = 'rect';
+  if (isFreeClue && (pi < 0 || state.patches[pi].clue === id)) mode = 'paint';        // (re)paint an any-shape patch
+  else if (pi >= 0 && E.isRectangle(state.patches[pi].cells, P.cols)) mode = 'resize'; // grab a patch to resize it
+  drag = { id: e.pointerId, start: cell, cur: cell, moved: false, mode, path: [cell], target: pi };
   clearHint();
   if (!state.started) { state.started = true; startClock(); }
   updatePreview();
@@ -277,7 +298,7 @@ board.addEventListener('pointerdown', (e) => {
 
 board.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return;
-  const cell = cellFromPoint(e.clientX, e.clientY, drag.mode === 'rect');
+  const cell = cellFromPoint(e.clientX, e.clientY, drag.mode !== 'paint');
   if (cell < 0 || cell === drag.cur) return;
   drag.moved = true;
   if (drag.mode === 'paint') paintTo(drag, cell);
@@ -297,10 +318,10 @@ function endDrag(e: PointerEvent, cancelled: boolean): void {
     else render();
     return;
   }
-  const cells = dragCells(d);
-  const v = validate(cells);
-  if (v.ok) addPatch({ clue: v.clue, cells: sortCells(cells) });
-  else { reject(v.reason); render(); }
+  const res = evaluate(d);
+  if (!res.ok) { reject(res.reason); render(); return; }
+  if (res.unchanged) { render(); return; }
+  commitEdit(res);
 }
 board.addEventListener('pointerup', (e) => endDrag(e, false));
 board.addEventListener('pointercancel', (e) => endDrag(e, true));
@@ -319,7 +340,8 @@ function paintTo(d: Drag, target: number): void {
     const cr = (d.cur / C) | 0, cc = d.cur % C, tr = (target / C) | 0, tc = target % C;
     const step = Math.abs(tr - cr) >= Math.abs(tc - cc) ? d.cur + Math.sign(tr - cr) * C : d.cur + Math.sign(tc - cc);
     d.cur = step;
-    if (d.path.includes(step) || d.path.length >= cap || owner[step] >= 0) continue;
+    const taken = owner[step] >= 0 && owner[step] !== d.target;          // another patch's square
+    if (d.path.includes(step) || d.path.length >= cap || taken) continue;
     const touches = d.path.some((q) => q === step - C || q === step + C ||
       (q === step - 1 && step % C !== 0) || (q === step + 1 && q % C !== 0));
     if (touches) d.path.push(step);
@@ -328,6 +350,7 @@ function paintTo(d: Drag, target: number): void {
 
 function dragCells(d: Drag): number[] {
   if (d.mode === 'paint') return d.path.slice();
+  if (d.mode === 'resize') return resizeRect(state.patches[d.target].cells, d.start, d.cur, P.cols, P.rows);
   const C = P.cols;
   const r0 = Math.min((d.start / C) | 0, (d.cur / C) | 0), r1 = Math.max((d.start / C) | 0, (d.cur / C) | 0);
   const c0 = Math.min(d.start % C, d.cur % C), c1 = Math.max(d.start % C, d.cur % C);
@@ -336,25 +359,30 @@ function dragCells(d: Drag): number[] {
   return out;
 }
 
-function validate(cells: number[]): { ok: true; clue: number } | { ok: false; reason: string } {
-  let clue = -1, clues = 0, overlap = false;
-  for (const i of cells) {
-    if (owner[i] >= 0) overlap = true;
-    if (clueAt[i] >= 0) { clues++; clue = clueAt[i]; }
+/** What releasing the current drag would do (see edit.ts for the rules). */
+function evaluate(d: Drag): EditResult {
+  const cells = dragCells(d);
+  if (d.mode === 'resize') {
+    const mine = state.patches[d.target].clue;
+    const own = P.clues[mine];
+    if (!cells.includes(own.r * P.cols + own.c)) return { ok: false, reason: 'A patch has to keep its clue.' };
   }
-  if (overlap) return { ok: false, reason: 'Patches can’t overlap. Tap a patch to remove it.' };
-  if (clues === 0) return { ok: false, reason: 'Every patch needs a clue.' };
-  if (clues > 1) return { ok: false, reason: 'Only one clue per patch.' };
-  return { ok: true, clue };
+  return applyPatch({ cols: P.cols, clues: P.clues, clueAt }, state.patches, cells);
 }
 
 function updatePreview(): void {
   if (!drag) return;
   const cells = dragCells(drag);
-  const v = validate(cells);
+  const v = evaluate(drag);
   const C = P.cols;
-  for (const el of cellEls) el.classList.remove('paint', 'paint-bad');
-  const matched = v.ok && E.satisfiesVisible(cells, P.clues[v.clue], C);
+  for (const el of cellEls) el.classList.remove('paint', 'paint-bad', 'affected');
+  const matched = v.ok && E.satisfiesVisible(cells, P.clues[v.placed.clue], C);
+  // Fade the patches this edit will replace, trim or lift, so the new shape reads clearly.
+  if (v.ok) {
+    for (const k of [v.replaced, ...v.trimmed, ...v.removed]) {
+      if (k >= 0) for (const i of state.patches[k].cells) cellEls[i].classList.add('affected');
+    }
+  }
   const b = E.bbox(cells, C);
   let label: string;
   if (drag.mode === 'paint') {
@@ -369,6 +397,7 @@ function updatePreview(): void {
   preview.hidden = false;
   preview.classList.toggle('bad', !v.ok);
   preview.classList.toggle('paint-mode', drag.mode === 'paint');
+  preview.classList.toggle('resize-mode', drag.mode === 'resize');
   preview.style.left = `${board.offsetLeft + b.c0 * cw}px`;
   preview.style.top = `${board.offsetTop + b.r0 * ch}px`;
   preview.style.width = `${b.w * cw}px`;
@@ -378,7 +407,7 @@ function updatePreview(): void {
 }
 function hidePreview(): void {
   preview.hidden = true;
-  for (const el of cellEls) el.classList.remove('paint', 'paint-bad');
+  for (const el of cellEls) el.classList.remove('paint', 'paint-bad', 'affected');
 }
 
 function reject(msg: string): void {
@@ -391,11 +420,15 @@ function reject(msg: string): void {
 }
 
 /* =========================================================== ACTIONS -- */
-function addPatch(p: Patch): void {
-  state.patches.push(p);
-  state.undo.push({ type: 'add', patch: p });
-  render(p);
-  audio.play(patchOk(p) ? 'place' : 'placeWarn');
+/** Apply a drawn / resized / repainted patch. A plain new patch is a cheap
+ *  'add' undo step; anything that changed other patches is one snapshot. */
+function commitEdit(res: Extract<EditResult, { ok: true }>): void {
+  const simple = res.replaced < 0 && !res.trimmed.length && !res.removed.length;
+  state.undo.push(simple ? { type: 'add', patch: res.placed } : { type: 'snapshot', patches: state.patches.slice() });
+  state.patches = res.patches;
+  render(res.placed);
+  audio.play(patchOk(res.placed) ? 'place' : 'placeWarn');
+  if (res.removed.length) toast(res.removed.length === 1 ? 'A patch it covered was lifted off.' : `${res.removed.length} patches it covered were lifted off.`);
   save();
   checkWin();
 }
@@ -411,7 +444,7 @@ function undo(): void {
   if (solving) return;
   const a = state.undo.pop();
   if (!a || state.solved) return;
-  if (a.type === 'reset') state.patches = a.patches.slice();
+  if (a.type === 'snapshot') state.patches = a.patches.slice();
   else if (a.type === 'add') state.patches = state.patches.filter((p) => p !== a.patch);
   else state.patches.push(a.patch);
   clearHint();
@@ -421,7 +454,7 @@ function undo(): void {
 }
 function reset(): void {
   if (!state.patches.length || state.solved) return;
-  state.undo.push({ type: 'reset', patches: state.patches.slice() });
+  state.undo.push({ type: 'snapshot', patches: state.patches.slice() });
   state.patches = [];
   clearHint();
   render();

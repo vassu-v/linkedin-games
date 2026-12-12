@@ -1,4 +1,12 @@
 /* Quiltwork end-to-end specs: the real built page in Chromium, real pointer input. */
+const rectCells = (r0: number, c0: number, r1: number, c1: number, cols: number) => {
+  const out: number[] = [];
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) out.push(r * cols + c);
+  return out;
+};
+import { generate, bbox, isRectangle } from '../src/engine.ts';
+import { applyPatch } from '../src/edit.ts';
+import type { Patch } from '../src/engine.ts';
 import {
   test, expect, open, puzzle, geom, drag, paint, tap, walk, playPatch, patchCount, cellState, boardSig, solutionKey,
 } from './helpers.ts';
@@ -62,19 +70,48 @@ test.describe('drawing', () => {
     await expect(page.locator('#toast')).toContainText(/needs a clue/i);
   });
 
-  test('overlapping a placed patch is rejected; the preview turns red mid-drag', async ({ page }) => {
-    await open(page, '7E-OVRLAP');
-    const P = await puzzle(page);
-    const s = P.solution.find((x) => x.cells.length >= 2)!;
-    await drag(page, s.cells[0], s.cells[s.cells.length - 1]);
+  test('drawing over a patch with one clue takes over the covered squares (neighbour trimmed)', async ({ page }) => {
+    // Find a board + placed patch A + a rectangle R holding exactly one other clue that bites a
+    // straight slice off A, so A is trimmed to a smaller rectangle.
+    let found: { code: string; A: Patch; R: number[]; rest: number[] } | null = null;
+    for (let k = 0; k < 40 && !found; k++) {
+      const code = `7E-OVR${k}`;
+      const p = generate({ size: 7, difficulty: 'easy', code });
+      const at = new Int32Array(49).fill(-1);
+      for (const c of p.clues) at[c.r * 7 + c.c] = c.id;
+      for (const A of p.solution) {
+        if (A.cells.length < 3 || !isRectangle(A.cells, 7)) continue;
+        for (let r0 = 0; r0 < 7 && !found; r0++) for (let c0 = 0; c0 < 7 && !found; c0++)
+          for (let r1 = r0; r1 < 7 && !found; r1++) for (let c1 = c0; c1 < 7 && !found; c1++) {
+            const R = rectCells(r0, c0, r1, c1, 7);
+            const res = applyPatch({ cols: 7, clues: p.clues, clueAt: at }, [A], R);
+            if (res.ok && res.placed.clue !== A.clue && res.trimmed.length === 1 && R.length <= 6) {
+              found = { code, A, R, rest: res.patches[0].cells };
+            }
+          }
+        if (found) break;
+      }
+    }
+    expect(found, 'a trim scenario exists').not.toBeNull();
+    const { code, A, R, rest } = found!;
+    await open(page, code);
+    await drag(page, A.cells[0], A.cells[A.cells.length - 1]);
+    expect(await patchCount(page)).toBe(1);
+    // mid-drag: the preview is valid and A is faded as "affected"
     const at = await geom(page);
-    const a = at(P.solution.find((x) => x !== s)!.cells[0]), b = at(s.cells[0]);
+    const a = at(R[0]), b = at(R[R.length - 1]);
     await page.mouse.move(a.x, a.y);
     await page.mouse.down();
     await page.mouse.move(b.x, b.y, { steps: 6 });
-    await expect(page.locator('#preview.bad')).toBeVisible();
+    await expect(page.locator('#preview')).not.toHaveClass(/bad/);
+    await expect(page.locator('.cell.affected')).toHaveCount(A.cells.length);
     await page.mouse.up();
-    expect(await patchCount(page)).toBe(1);
+    const patches = await page.evaluate(() => window.QW.state.patches);
+    expect(patches).toHaveLength(2);
+    expect(patches.find((x) => x.clue === A.clue)!.cells).toEqual(rest);
+    expect([...patches.find((x) => x.clue !== A.clue)!.cells].sort((x, y) => x - y)).toEqual(R);
+    await page.locator('#btn-undo').click();                         // one undo restores A whole
+    expect(await page.evaluate(() => window.QW.state.patches)).toEqual([A]);
   });
 
   test('the drag preview shows live dimensions and a ✓ when the clue is satisfied', async ({ page }) => {
@@ -101,6 +138,72 @@ test.describe('drawing', () => {
     await tap(page, s.cells[s.cells.length - 1]);
     expect(await patchCount(page)).toBe(0);
     expect((await cellState(page, s.cells[0])).inPatch).toBe(false);
+  });
+
+  test('resize: grab an edge, grow then shrink while holding, release to apply', async ({ page }) => {
+    // A rectangle patch at least 2 wide whose clue is not in its right column and with room to its right.
+    let pick: { code: string; S: Patch } | null = null;
+    for (let k = 0; k < 40 && !pick; k++) {
+      const code = `7E-RSZ${k}`;
+      const p = generate({ size: 7, difficulty: 'easy', code });
+      for (const S of p.solution) {
+        const b = bbox(S.cells, 7), cl = p.clues[S.clue];
+        if (isRectangle(S.cells, 7) && b.w >= 2 && b.c1 < 6 && cl.c < b.c1) { pick = { code, S }; break; }
+      }
+    }
+    expect(pick).not.toBeNull();
+    const { code, S } = pick!;
+    const b = bbox(S.cells, 7);
+    await open(page, code);
+    await drag(page, S.cells[0], S.cells[S.cells.length - 1]);
+    expect(await patchCount(page)).toBe(1);
+    const at = await geom(page);
+    const grab = at(b.r0 * 7 + b.c1);
+    await page.mouse.move(grab.x, grab.y);
+    await page.mouse.down();
+    const out = at(b.r0 * 7 + b.c1 + 1);
+    await page.mouse.move(out.x, out.y, { steps: 4 });               // grow by one column
+    await expect(page.locator('#preview')).toHaveClass(/resize-mode/);
+    await expect(page.locator('#preview-label')).toHaveText(new RegExp(`^${b.w + 1} × ${b.h} = ${(b.w + 1) * b.h}`));
+    const inn = at(b.r0 * 7 + b.c1 - 1);
+    await page.mouse.move(inn.x, inn.y, { steps: 6 });               // ...then shrink, still holding
+    await expect(page.locator('#preview-label')).toHaveText(new RegExp(`^${b.w - 1} × ${b.h} = ${(b.w - 1) * b.h}`));
+    await page.mouse.up();
+    const after = await page.evaluate(() => window.QW.state.patches);
+    expect(after).toHaveLength(1);
+    expect(after[0].cells).toEqual(rectCells(b.r0, b.c0, b.r1, b.c1 - 1, 7));
+    await page.locator('#btn-undo').click();
+    expect((await page.evaluate(() => window.QW.state.patches))[0].cells).toEqual(S.cells);
+  });
+
+  test('resize: a patch cannot be shrunk off its own clue', async ({ page }) => {
+    let pick: { code: string; S: Patch } | null = null;
+    for (let k = 0; k < 40 && !pick; k++) {
+      const code = `7E-KEEP${k}`;
+      const p = generate({ size: 7, difficulty: 'easy', code });
+      for (const S of p.solution) {
+        const b = bbox(S.cells, 7), cl = p.clues[S.clue];
+        if (isRectangle(S.cells, 7) && b.w >= 2 && cl.c > b.c0) { pick = { code, S }; break; }
+      }
+    }
+    const { code, S } = pick!;
+    const b = bbox(S.cells, 7);
+    await open(page, code);
+    await drag(page, S.cells[0], S.cells[S.cells.length - 1]);
+    await drag(page, b.r1 * 7 + b.c1, b.r1 * 7 + b.c0, 6);           // pull the right edge onto the left column
+    await expect(page.locator('#toast')).toContainText('keep its clue');
+    expect((await page.evaluate(() => window.QW.state.patches))[0].cells).toEqual(S.cells);
+  });
+
+  test('patch edges show resize cursors', async ({ page }) => {
+    await open(page, '7E-CURSOR');
+    const P = await puzzle(page);
+    const S = P.solution.find((x) => { const b = bbox(x.cells, P.cols); return b.w >= 2 && b.h >= 3; })!;
+    await drag(page, S.cells[0], S.cells[S.cells.length - 1]);
+    const b = bbox(S.cells, P.cols);
+    const cursor = (i: number) => page.locator(`.cell[data-i="${i}"]`).evaluate((el) => getComputedStyle(el).cursor);
+    expect(await cursor((b.r0 + 1) * P.cols + b.c1)).toBe('ew-resize');
+    expect(await cursor(b.r0 * P.cols + b.c0)).toBe('nwse-resize');
   });
 
   test('freeform patches are painted cell by cell (L/T shapes)', async ({ page }) => {
@@ -342,6 +445,35 @@ test.describe('settings, seeds and persistence', () => {
 });
 
 test.describe('mobile @mobile', () => {
+  test('touch: drag a patch edge to shrink it while the finger is down', async ({ page }) => {
+    let pick: { code: string; S: Patch } | null = null;
+    for (let k = 0; k < 40 && !pick; k++) {
+      const code = `6E-TRSZ${k}`;
+      const p = generate({ size: 6, difficulty: 'easy', code });
+      for (const S of p.solution) {
+        const b = bbox(S.cells, 6), cl = p.clues[S.clue];
+        if (isRectangle(S.cells, 6) && b.w >= 2 && cl.c < b.c1) { pick = { code, S }; break; }
+      }
+    }
+    const { code, S } = pick!;
+    const b = bbox(S.cells, 6);
+    await open(page, code);
+    const at = await geom(page);
+    const cdp = await page.context().newCDPSession(page);
+    const touchDrag = async (from: number, to: number) => {
+      const a = at(from), z = at(to);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a.x, y: a.y }] });
+      for (let k = 1; k <= 6; k++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + ((z.x - a.x) * k) / 6, y: a.y + ((z.y - a.y) * k) / 6 }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await touchDrag(S.cells[0], S.cells[S.cells.length - 1]);
+    expect(await patchCount(page)).toBe(1);
+    await touchDrag(b.r0 * 6 + b.c1, b.r0 * 6 + b.c1 - 1);          // pull the right edge in by one
+    expect((await page.evaluate(() => window.QW.state.patches))[0].cells).toEqual(rectCells(b.r0, b.c0, b.r1, b.c1 - 1, 6));
+  });
+
   test('touch drag places a patch and a tap removes it; no horizontal overflow', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'CDP touch events');
     await open(page, '6E-TOUCH1');

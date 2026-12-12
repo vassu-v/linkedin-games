@@ -200,6 +200,19 @@ h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-
 }
 .cell.warn .stitch, .cell.warn .notch::after { border-color: var(--bad); }
 
+/* patches a drag will replace / trim / lift: faded so the new shape reads clearly */
+.cell.in-patch.affected .fill { opacity: .32; }
+.cell.in-patch.affected .stitch, .cell.in-patch.affected .notch { opacity: .25; }
+
+/* resize cursors on patch edges (desktop) */
+.cell.in-patch { cursor: pointer; }
+.cell.e-n, .cell.e-s { cursor: ns-resize; }
+.cell.e-w, .cell.e-e { cursor: ew-resize; }
+.cell.e-n.e-w, .cell.e-s.e-e { cursor: nwse-resize; }
+.cell.e-n.e-e, .cell.e-s.e-w { cursor: nesw-resize; }
+.cell.e-n.e-s.e-w, .cell.e-n.e-s.e-e, .cell.e-w.e-e.e-n, .cell.e-w.e-e.e-s { cursor: move; }
+.board.solving .cell, .board.won .cell { cursor: default; }
+
 /* just-placed pop */
 .cell.pop .fill { animation: pop .34s cubic-bezier(.3,1.6,.5,1); }
 @keyframes pop { 0% { transform: scale(.82); } 100% { transform: none; } }
@@ -261,6 +274,7 @@ h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-
 }
 .preview.bad { background: rgba(214, 69, 61, .14); box-shadow: inset 0 0 0 2.5px rgba(214, 69, 61, .9); }
 .preview.paint-mode { background: transparent; box-shadow: none; }
+.preview.resize-mode:not(.bad) { background: rgba(63, 155, 110, .2); box-shadow: inset 0 0 0 2.5px rgba(63, 155, 110, .95), 0 6px 18px -8px rgba(46,42,38,.45); }
 .preview-label {
   position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
   background: var(--ink); color: #fff; font-weight: 800; font-size: 13px; white-space: nowrap;
