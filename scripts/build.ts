@@ -14,7 +14,7 @@ import { renderCards } from '../site/render.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
-const SKIP = new Set(['src', 'tests', 'preview.ts', 'README.md']);
+const SKIP = new Set(['src', 'tests', 'solver', 'preview.ts', 'README.md']);
 const t0 = Date.now();
 
 rmSync(DIST, { recursive: true, force: true });

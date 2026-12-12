@@ -1,0 +1,8 @@
+# A 6x6 Medium Quiltwork board (seed 6M-EXAMPLE). Solve it with:
+#   node patches/solver/cli.ts patches/solver/example.txt --compare
+3  .  .  .  3  .
+.  .  .  .  .  .
+.  .  .  .  .  .
+.  8t .  .  9s .
+3t 5w .  .  .  .
+.  .  2w .  .  w

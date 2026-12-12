@@ -53,6 +53,15 @@ Both games ship their solvers to the player. **Hint** explains the next move you
 
 Full details, including the proofs behind the fast solvers, are in [`patches/README.md`](patches/README.md) and [`sumbreak/README.md`](sumbreak/README.md).
 
+## Solve any board
+
+Each game ships a standalone solver library in its folder, [`patches/solver/`](patches/solver/README.md) and [`sumbreak/solver/`](sumbreak/solver/README.md). Type a board into a text file, from this site or any other version of the game, and solve it. Each library comes with a command-line tool and several search strategies, from naive to optimal, with their time complexity and measured benchmarks.
+
+```bash
+npm run solve:quiltwork -- patches/solver/example.txt --compare
+npm run solve:twine -- sumbreak/solver/example.txt --compare
+```
+
 ## Run it
 
 Requires Node 22.18 or newer. Node runs the TypeScript sources directly.
@@ -89,8 +98,8 @@ The [CI workflow](.github/workflows/ci.yml) lints and runs everything on every p
 
 ```
 site/          homepage: games.ts (the registry), render.ts, home.ts, styles, tests
-patches/       Quiltwork: src/engine.ts, src/logic.ts, src/edit.ts, src/app.ts, tests
-sumbreak/      Twine: src/engine.ts, src/app.ts, tests
+patches/       Quiltwork: src/ (engine, logic, edit, app), solver/ (library + CLI + benchmarks), tests
+sumbreak/      Twine: src/ (engine, app), solver/ (library + CLI + benchmarks), tests
 shared/fonts/  Nunito (SIL OFL 1.1), used by every page
 scripts/       build.ts (esbuild → dist/), serve.ts (local static server)
 docs/          README images

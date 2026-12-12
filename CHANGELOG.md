@@ -2,6 +2,14 @@
 
 All notable changes to Puzzle Loom. Versions are git tags.
 
+## v1.2.0
+
+- Standalone solver libraries in `patches/solver/` and `sumbreak/solver/`.
+  - Solve any board typed in a plain text format, from a command-line tool or as a library.
+  - Several strategies each: Quiltwork has naive, MRV exact cover, Dancing Links and human logic; Twine has brute force, memo, pruned and canonical.
+  - Benchmarks, plus a README per solver covering time and space complexity and the proofs behind the pruning rules.
+  - Tests check that every strategy gives the same answers.
+
 ## v1.1.0
 
 - Twine gets the solver as a feature: **Solve** (tap twice) finishes the board from the current position, one merge at a time. Each step is explained in plain words: a forced pair, the smallest tiles pairing up, or a direction that would strand a tile. A lost position is rewound first. Skip jumps to the end, and solver finishes don't count toward stats.

@@ -33,10 +33,14 @@
     "dev": "node scripts/build.ts && node scripts/serve.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test --test-reporter=spec \"patches/tests/*.test.ts\" \"sumbreak/tests/*.test.ts\" \"site/tests/*.test.ts\"",
+    "test:unit": "node --test --test-reporter=spec \"patches/tests/*.test.ts\" \"patches/solver/*.test.ts\" \"sumbreak/tests/*.test.ts\" \"sumbreak/solver/*.test.ts\" \"site/tests/*.test.ts\"",
     "test:e2e": "node scripts/build.ts && playwright test",
     "test:prod": "BASE_URL=https://puzzle-loom.vercel.app playwright test",
-    "test": "npm run lint && npm run typecheck && npm run test:unit && npm run test:e2e"
+    "test": "npm run lint && npm run typecheck && npm run test:unit && npm run test:e2e",
+    "solve:quiltwork": "node patches/solver/cli.ts",
+    "solve:twine": "node sumbreak/solver/cli.ts",
+    "bench:quiltwork": "node patches/solver/bench.ts",
+    "bench:twine": "node sumbreak/solver/bench.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

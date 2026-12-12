@@ -1,0 +1,6 @@
+# A 4x4 Hard Twine board with wildcards (seed 4HW-EXAMPLE). Solve it with:
+#   node sumbreak/solver/cli.ts sumbreak/solver/example.txt --compare
+8  16 16 8
+4  16 16 4
+2  x2 x2 2
+1  1  1  1
