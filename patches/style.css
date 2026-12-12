@@ -242,7 +242,6 @@ h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-
 .cell.in-patch .clue { box-shadow: 0 1px 0 rgba(0,0,0,.05), 0 2px 6px -2px rgba(0,0,0,.25); }
 .cell.warn .clue { color: var(--bad); box-shadow: 0 0 0 2px var(--bad); }
 .cell.warn .clue .glyph * { fill: var(--bad); }
-.cell.solved-clue .clue { transform: translate(-50%, -50%) scale(.94); }
 
 /* hint highlight: one outline around the whole hinted patch */
 .cell.hint::after, .cell.hint-bad::after {

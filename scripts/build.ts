@@ -38,6 +38,9 @@ for (const game of liveGames()) {
   for (const entry of readdirSync(src)) {
     if (!SKIP.has(entry)) cpSync(join(src, entry), join(out, entry), { recursive: true });
   }
+  // Game pages can use {{SITE_URL}} in their meta tags.
+  const page = join(out, 'index.html');
+  writeFileSync(page, readFileSync(page, 'utf8').replaceAll('{{SITE_URL}}', SITE.url));
   await bundle(join(src, 'src', 'app.ts'), join(out, 'app.js'));
   const previewPath = join(src, 'preview.ts');
   if (existsSync(previewPath)) {
@@ -63,5 +66,11 @@ writeFileSync(join(DIST, 'index.html'), page);
 for (const f of ['home.css', '404.html', 'robots.txt']) cpSync(join(site, f), join(DIST, f));
 cpSync(join(site, 'assets'), join(DIST, 'assets'), { recursive: true });
 await bundle(join(site, 'home.ts'), join(DIST, 'home.js'));
+
+/* -------------------------------------------------------------- sitemap */
+const urls = ['', ...liveGames().map((g) => `${g.slug}/`)];
+writeFileSync(join(DIST, 'sitemap.xml'),
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  urls.map((u) => `  <url><loc>${SITE.url}/${u}</loc></url>`).join('\n') + '\n</urlset>\n');
 
 console.log(`Built ${liveGames().length} game(s) + homepage into dist/ in ${Date.now() - t0} ms`);

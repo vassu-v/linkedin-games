@@ -56,7 +56,7 @@ export function hashString(str: string): number {
   }
   h = Math.imul(h ^ (h >>> 16), 2246822507);
   h = Math.imul(h ^ (h >>> 13), 3266489909);
-  return (h ^= h >>> 16) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
 }
 export interface Rng { (): number; int(n: number): number; pick<T>(a: readonly T[]): T }
 export function makeRng(seed: string): Rng {

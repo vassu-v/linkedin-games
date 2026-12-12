@@ -63,11 +63,12 @@ npm run dev        # build dist/ and serve it at http://localhost:4173
 | Command | |
 | --- | --- |
 | `npm run build` | Bundle every game and the homepage into `dist/` with esbuild |
+| `npm run lint` | ESLint with the TypeScript rules |
 | `npm run typecheck` | `tsc --noEmit` over all sources, tests and scripts |
 | `npm run test:unit` | Engine, solver and site tests on `node:test` |
 | `npm run test:e2e` | Build, then run Playwright against the local build |
 | `npm run test:prod` | Run the same Playwright suite against the live site |
-| `npm test` | Typecheck, unit, e2e |
+| `npm test` | Lint, typecheck, unit, e2e |
 
 ## Tests
 
@@ -79,7 +80,7 @@ npm run dev        # build dist/ and serve it at http://localhost:4173
 | **Journeys** | Homepage to win to stats and back, on desktop and on a phone. |
 | **Site** | Registry integrity, escaping in the card renderer, the 404 page, and checks that template filler is absent. |
 
-The [CI workflow](.github/workflows/ci.yml) runs everything on every push. When Vercel finishes a production deploy, the [production workflow](.github/workflows/deployment.yml) runs the full end-to-end suite against the live site.
+The [CI workflow](.github/workflows/ci.yml) lints and runs everything on every push. When Vercel finishes a production deploy, the [production workflow](.github/workflows/deployment.yml) runs the full end-to-end suite against the live site.
 
 <details>
 <summary><b>Project layout</b></summary>
@@ -92,6 +93,8 @@ shared/fonts/  Nunito (SIL OFL 1.1), used by every page
 scripts/       build.ts (esbuild → dist/), serve.ts (local static server)
 docs/          README images
 ```
+
+Release notes are in [`CHANGELOG.md`](CHANGELOG.md).
 </details>
 
 <details>

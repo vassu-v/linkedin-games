@@ -84,6 +84,27 @@ test.describe('homepage', () => {
     await expect(page.getByRole('link', { name: 'Source', exact: true })).toHaveAttribute('href', SITE.repo);
   });
 
+  test('sitemap and robots list every live game', async ({ request }) => {
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    expect(sitemap).toContain(`<loc>${SITE.url}/</loc>`);
+    for (const g of liveGames()) expect(sitemap).toContain(`<loc>${SITE.url}/${g.slug}/</loc>`);
+    expect(await (await request.get('/robots.txt')).text()).toContain(`Sitemap: ${SITE.url}/sitemap.xml`);
+  });
+
+  for (const g of liveGames()) {
+    test(`the ${g.name} page has search and social tags with a working share image`, async ({ page, request }) => {
+      await page.goto(`/${g.slug}/`);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${SITE.url}/${g.slug}/`);
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', new RegExp(g.name));
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.{40,}/);
+      const img = await page.locator('meta[property="og:image"]').getAttribute('content');
+      expect(img).toBe(`${SITE.url}/${g.slug}/og.png`);
+      const res = await request.get(`/${g.slug}/og.png`);
+      expect(res.status()).toBe(200);
+      expect(res.headers()['content-type']).toContain('image/png');
+    });
+  }
+
   test('unknown paths get the 404 page', async ({ page }) => {
     const res = await page.goto('/no-such-puzzle');
     expect(res?.status()).toBe(404);
