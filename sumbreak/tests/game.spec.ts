@@ -287,6 +287,75 @@ test.describe('assists', () => {
     expect(T.isSolvable(await cells(page), 4)).toBe(true);
   });
 
+  test('Solve (tap twice) finishes the board with explained steps; Skip jumps to the end; no stats', async ({ page }) => {
+    await open(page, '4H-SOLVE11');
+    const p = await puzzle(page);
+    await drag(page, p.solution[0]);                                    // start from a played position
+    await page.locator('#btn-solve').click();
+    await expect(page.locator('#solve-label')).toHaveText('Sure?');
+    expect(T.tileCount(await cells(page))).toBe(15);                    // first tap only arms
+    await page.locator('#btn-solve').click();
+    await expect(page.locator('#solve-label')).toHaveText('Skip');
+    await expect(page.locator('#toast')).not.toHaveClass(/show/);
+    await expect(page.locator('#notice .step-no')).toHaveText(/^1\/\d+$/);
+    await expect(page.locator('#notice-text')).toContainText(/^1\/\d+Merge the .+ (up|down|left|right) into the /);
+    await expect(page.locator('.cell.hint-src')).toHaveCount(1);
+    // the solver's tiles can't be dragged while it works
+    const before = await cells(page);
+    const m = T.legalMoves(before, 4)[0];
+    await drag(page, m);
+    await page.waitForTimeout(150);
+    await page.locator('#btn-solve').click();                           // Skip
+    await page.waitForFunction(() => window.TW.state.solved);
+    const end = await cells(page);
+    expect(T.tileCount(end)).toBe(1);
+    expect(end.find((v) => v !== 0)).toBe(p.target);
+    await expect(page.locator('#progress')).toHaveText(/^Solved by the solver in 15 merges$/);
+    await expect(page.locator('#notice-text')).toContainText(/graded Hard: \d+% of the merges along the way were traps/);
+    await expect(page.locator('#win-modal')).not.toHaveClass(/open/);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tw-stats') ?? '{"solved":0}').solved)).toBe(0);
+    await expect(page.locator('#btn-solve')).toBeDisabled();
+    await page.reload();
+    await page.waitForFunction(() => Boolean(window.TW?.puzzle));
+    expect(await page.evaluate(() => window.TW.state.autoSolved)).toBe(true);
+    await expect(page.locator('#progress')).toHaveText(/^Solved by the solver/);
+  });
+
+  test('Solve from a lost position rewinds to the last good one first', async ({ page }) => {
+    let found: { code: string; m: Move } | null = null;
+    for (let k = 0; k < 80 && !found; k++) {
+      const code = `4H-SLOST${k}`;
+      const p = T.generate({ size: 4, difficulty: 'hard', code });
+      const m = T.legalMoves(p.cells, 4).find((mv) => {
+        const next = T.applyMove(p.cells, mv);
+        return !T.isDead(next, 4) && !T.isSolvable(next, 4);
+      });
+      if (m) found = { code, m };
+    }
+    await open(page, found!.code);
+    await drag(page, found!.m);
+    await page.locator('#btn-solve').click();
+    await page.locator('#btn-solve').click();
+    await expect(page.locator('#notice-text')).toContainText('Rewinding to the last one that can');
+    await page.locator('#btn-solve').click();                           // Skip
+    await page.waitForFunction(() => window.TW.state.solved);
+    expect(T.tileCount(await cells(page))).toBe(1);
+  });
+
+  test('New puzzle in the middle of a solve cancels it cleanly', async ({ page }) => {
+    await open(page, '5M-CANCEL');
+    await page.locator('#btn-solve').click();
+    await page.locator('#btn-solve').click();
+    await page.waitForTimeout(1200);
+    await page.locator('#btn-new').click();
+    await page.waitForFunction(() => window.TW.puzzle.seed !== '5M-CANCEL');
+    await page.waitForTimeout(1500);
+    const now = await cells(page);
+    expect(T.tileCount(now)).toBe(now.length);                          // fresh, untouched board
+    await expect(page.locator('#solve-label')).toHaveText('Solve');
+    await expect(page.locator('#board.solving')).toHaveCount(0);
+  });
+
   test('progress survives a reload', async ({ page }) => {
     await open(page, '4M-SAVE01');
     const p = await puzzle(page);

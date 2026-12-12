@@ -49,7 +49,7 @@ const store = {
 };
 interface Settings { size: number; difficulty: Difficulty; wildcards: WildMode; flavour: Flavour; showTimer: boolean; sound: boolean; seenHelp: boolean }
 interface Stats { solved: number; totalMs: number; noHint: number; best: Record<string, number>; solvedSeeds: string[] }
-interface Progress { code: string; moves: Move[]; elapsed: number; hints: number; solved: boolean }
+interface Progress { code: string; moves: Move[]; elapsed: number; hints: number; solved: boolean; autoSolved?: boolean }
 const EMPTY_STATS: Stats = { solved: 0, totalMs: 0, noHint: 0, best: {}, solvedSeeds: [] };
 const settings: Settings = {
   size: 4, difficulty: 'medium', wildcards: 'off', flavour: 'pow2', showTimer: true, sound: true, seenHelp: false,
@@ -73,8 +73,11 @@ const state = {
   selected: -1,
   focus: 0,
   hint: null as Move | null,
+  autoSolved: false,             // finished by the Solve button (no stats)
 };
 let busy = false;                 // during the merge animation
+let solving: { skip: boolean } | null = null;
+let solveArmed: ReturnType<typeof setTimeout> | null = null;
 let timerHandle: ReturnType<typeof setInterval> | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -91,9 +94,10 @@ function loadPuzzle(code: string, opts: { restore?: boolean } = {}): boolean {
   P = T.generate(parsed);
   n = P.size;
   solver = new T.Solver(n);
+  cancelSolve();
   Object.assign(state, {
     cells: P.cells.slice(), history: [], moves: [], elapsed: 0, startedAt: null, started: false,
-    solved: false, hints: 0, selected: -1, focus: 0, hint: null,
+    solved: false, hints: 0, selected: -1, focus: 0, hint: null, autoSolved: false,
   });
   const saved = opts.restore ? store.get<Progress | null>('tw-progress', null) : null;
   if (saved && saved.code === P.seed) {
@@ -106,6 +110,7 @@ function loadPuzzle(code: string, opts: { restore?: boolean } = {}): boolean {
     state.elapsed = saved.elapsed || 0;
     state.hints = saved.hints || 0;
     state.solved = !!saved.solved && T.isWon(state.cells);
+    state.autoSolved = state.solved && !!saved.autoSolved;
     state.started = state.elapsed > 0 || state.moves.length > 0;
   }
   try { history.replaceState(null, '', `#${P.seed}`); } catch { /* file:// */ }
@@ -115,7 +120,8 @@ function loadPuzzle(code: string, opts: { restore?: boolean } = {}): boolean {
   syncChrome();
   tickTimer();
   if (state.started && !state.solved) startClock();
-  checkEnd(false);
+  if (state.autoSolved) { board.classList.add('won'); showNotice(solvedText(state.moves.length)); }
+  else checkEnd(false);
   save();
   return true;
 }
@@ -200,25 +206,34 @@ function render(pop = -1): void {
     }
   }
   const tiles = T.tileCount(state.cells);
-  $('#progress').textContent = state.solved ? `Solved in ${plural(state.moves.length, 'merge')}`
+  $('#progress').textContent = state.autoSolved ? `Solved by the solver in ${plural(state.moves.length, 'merge')}`
+    : state.solved ? `Solved in ${plural(state.moves.length, 'merge')}`
     : `${plural(tiles, 'tile')} left · ${plural(tiles - 1, 'merge')} to go`;
-  $<HTMLButtonElement>('#btn-undo').disabled = !state.history.length || state.solved || busy;
-  $<HTMLButtonElement>('#btn-reset').disabled = !state.history.length || state.solved || busy;
-  $<HTMLButtonElement>('#btn-hint').disabled = state.solved || busy;
+  const locked = busy || !!solving;
+  $<HTMLButtonElement>('#btn-undo').disabled = !state.history.length || state.solved || locked;
+  $<HTMLButtonElement>('#btn-reset').disabled = !state.history.length || state.solved || locked;
+  $<HTMLButtonElement>('#btn-hint').disabled = state.solved || locked;
+  $<HTMLButtonElement>('#btn-solve').disabled = state.solved && !solving;
 }
 
 /* ============================================================= MOVES -- */
 async function tryMove(src: number, dst: number, fromDrag = false): Promise<boolean> {
-  if (busy || state.solved) return false;
+  if (busy || solving || state.solved) return false;
   const err = T.moveError(state.cells, n, src, dst);
   if (err) { reject(err); return false; }
-  busy = true;
   if (!state.started) { state.started = true; startClock(); }
   state.hint = null;
   hideNotice();
-  // Animate the source tile travelling into the destination.
+  await performMove([src, dst], !fromDrag);
+  checkEnd(true);
+  return true;
+}
+
+/** Play a legal move: optional travel animation, then update and repaint. */
+async function performMove([src, dst]: Move, animate: boolean): Promise<void> {
+  busy = true;
   const s = cellEls[src].querySelector<HTMLElement>('.tile');
-  if (s && !fromDrag && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (s && animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const a = cellEls[src].getBoundingClientRect(), b = cellEls[dst].getBoundingClientRect();
     s.style.zIndex = '3';
     await s.animate(
@@ -235,8 +250,6 @@ async function tryMove(src: number, dst: number, fromDrag = false): Promise<bool
   render(dst);
   audio.play('merge');
   save();
-  checkEnd(true);
-  return true;
 }
 
 function reject(msg: string): void {
@@ -254,7 +267,7 @@ function checkEnd(fresh: boolean): void {
 }
 
 function undo(): void {
-  if (busy || state.solved || !state.history.length) return;
+  if (busy || solving || state.solved || !state.history.length) return;
   state.cells = state.history.pop()!;
   state.moves.pop();
   state.selected = -1;
@@ -266,7 +279,7 @@ function undo(): void {
 }
 
 function reset(): void {
-  if (busy || state.solved || !state.history.length) return;
+  if (busy || solving || state.solved || !state.history.length) return;
   state.cells = P.cells.slice();
   state.history = [];
   state.moves = [];
@@ -280,7 +293,12 @@ function reset(): void {
 
 /** Rewind to the most recent position that can still be finished. */
 function lastGoodMove(): void {
-  if (busy) return;
+  if (busy || solving) return;
+  const k = rewindToSolvable();
+  toast(k ? `Back to move ${k}. This board can still be finished.` : 'Back to the start.');
+}
+/** Rewind to the most recent position that can still be finished; returns its move number. */
+function rewindToSolvable(): number {
   let k = state.history.length;
   let b = state.cells;
   while (k > 0 && solver.solvable(b) !== true) { k--; b = state.history[k]; }
@@ -291,8 +309,84 @@ function lastGoodMove(): void {
   state.hint = null;
   hideNotice();
   render();
-  toast(k ? `Back to move ${k}. This board can still be finished.` : 'Back to the start.');
   save();
+  return k;
+}
+
+/* ============================================================= SOLVE -- */
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+function solvedText(merges: number): string {
+  const pct = Math.round(P.grade.trapRate * 100);
+  return `Solved by the solver in ${plural(merges, 'merge')}. This board is graded ${DIFF_LABEL[P.difficulty]}: ` +
+    `${pct}% of the merges along the way were traps.`;
+}
+
+/** Tap once to arm, again to run. While it runs the button skips to the end. */
+async function solveBoard(): Promise<void> {
+  if (solving) { solving.skip = true; return; }
+  if (state.solved || busy) return;
+  if (!solveArmed) {
+    $('#btn-solve').classList.add('armed');
+    $('#solve-label').textContent = 'Sure?';
+    solveArmed = setTimeout(disarmSolve, 2600);
+    toast('Tap again to let the solver finish this board.');
+    return;
+  }
+  disarmSolve();
+  hideToast();
+  const run = (solving = { skip: false });
+  stopClock();
+  state.selected = -1;
+  state.hint = null;
+  $('#solve-label').textContent = 'Skip';
+  board.classList.add('solving');
+  render();
+
+  // 1. If the board can no longer be finished, go back to where it still could.
+  if (solver.solvable(state.cells) !== true) {
+    showNotice('This position can’t be finished. Rewinding to the last one that can.');
+    if (!run.skip) await sleep(900);
+    if (solving !== run) return;
+    rewindToSolvable();
+  }
+
+  // 2. Play the solver's line, explaining each merge.
+  const line = solver.path(state.cells) ?? [];
+  for (let k = 0; k < line.length; k++) {
+    if (solving !== run) return;
+    const m = line[k];
+    if (!run.skip) {
+      state.hint = m;
+      showNotice(T.explainMove(state.cells, n, m, solver), [], false, `${k + 1}/${line.length}`);
+      render();
+      await sleep(950);
+      if (solving !== run) return;
+    }
+    state.hint = null;
+    await performMove(m, !run.skip);
+  }
+
+  // 3. Done: lock the board; a solver finish doesn't count toward stats.
+  solving = null;
+  Object.assign(state, { solved: true, autoSolved: true, selected: -1, hint: null });
+  $('#solve-label').textContent = 'Solve';
+  board.classList.remove('solving');
+  board.classList.add('won');
+  render();
+  showNotice(solvedText(state.moves.length));
+  audio.play('win');
+  save();
+}
+function disarmSolve(): void {
+  if (solveArmed) clearTimeout(solveArmed);
+  solveArmed = null;
+  $('#btn-solve').classList.remove('armed');
+  if (!solving) $('#solve-label').textContent = 'Solve';
+}
+function cancelSolve(): void {
+  solving = null;
+  disarmSolve();
+  board.classList.remove('solving');
 }
 
 function describeMove([s, d]: Move): string {
@@ -304,7 +398,7 @@ function describeMove([s, d]: Move): string {
 }
 
 function hint(): void {
-  if (busy || state.solved) return;
+  if (busy || solving || state.solved) return;
   state.hints++;
   if (!state.started) { state.started = true; startClock(); }
   const line = solver.path(state.cells);
@@ -333,7 +427,7 @@ function cellAt(x: number, y: number): number {
 }
 
 board.addEventListener('pointerdown', (e) => {
-  if (busy || state.solved || drag || e.button > 0) return;
+  if (busy || solving || state.solved || drag || e.button > 0) return;
   const i = cellAt(e.clientX, e.clientY);
   if (i < 0) return;
   e.preventDefault();
@@ -408,7 +502,7 @@ function select(i: number): void {
 }
 
 board.addEventListener('keydown', (e) => {
-  if (state.solved) return;
+  if (state.solved || solving) return;
   board.classList.add('kbd');
   const f = state.focus, r = Math.floor(f / n), c = f % n;
   const moveFocus = (to: number) => { e.preventDefault(); state.focus = to; render(); };
@@ -430,9 +524,16 @@ board.addEventListener('keydown', (e) => {
 
 /* =========================================================== NOTICES -- */
 type Action = { label: string; fn: () => void; primary?: boolean };
-function showNotice(text: string, actions: Action[] = [], dead = false): void {
+function showNotice(text: string, actions: Action[] = [], dead = false, badge = ''): void {
   const box = $('#notice');
-  $('#notice-text').textContent = text;
+  const p = $('#notice-text');
+  p.textContent = text;
+  if (badge) {
+    const b = document.createElement('span');
+    b.className = 'step-no';
+    b.textContent = badge;
+    p.prepend(b);
+  }
   const row = $('#notice-actions');
   row.innerHTML = '';
   for (const a of actions) {
@@ -514,7 +615,7 @@ function fmt(ms: number): string {
   return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 document.addEventListener('visibilitychange', () => {
-  if (!P || state.solved || !state.started || T.isDead(state.cells, n)) return;
+  if (!P || state.solved || solving || !state.started || T.isDead(state.cells, n)) return;
   if (document.hidden) { stopClock(); save(); } else startClock();
 });
 window.addEventListener('pagehide', () => save());
@@ -554,7 +655,7 @@ function renderStats(): void {
 /* ======================================================= PERSISTENCE -- */
 function save(): void {
   if (!P) return;
-  const p: Progress = { code: P.seed, moves: state.moves, elapsed: Math.round(elapsedNow()), hints: state.hints, solved: state.solved };
+  const p: Progress = { code: P.seed, moves: state.moves, elapsed: Math.round(elapsedNow()), hints: state.hints, solved: state.solved, autoSolved: state.autoSolved };
   store.set('tw-progress', p);
 }
 
@@ -609,6 +710,7 @@ const regenerate = () => loadPuzzle(T.makeCode(settings, T.randomToken()));
 $('#btn-undo').addEventListener('click', undo);
 $('#btn-reset').addEventListener('click', reset);
 $('#btn-hint').addEventListener('click', hint);
+$('#btn-solve').addEventListener('click', () => void solveBoard());
 $('#btn-new').addEventListener('click', () => newPuzzle());
 $('#btn-win-new').addEventListener('click', () => newPuzzle());
 $('#btn-help').addEventListener('click', () => openModal('help-modal'));

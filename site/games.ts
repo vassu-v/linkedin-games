@@ -67,7 +67,7 @@ export const GAMES: Game[] = [
       'so the order matters: one merge in the wrong direction can strand a tile for good. Boards are built ' +
       'backwards from a single tile, so every one can be finished.',
     status: 'live',
-    tags: ['3×3 to 6×6', 'three difficulties', 'optional wildcards', 'rewind to the last good move'],
+    tags: ['3×3 to 6×6', 'three difficulties', 'optional wildcards', 'a solver that explains each merge'],
     accent: ['#fdf6e3', '#7d6210'],
     stats: { storageKey: 'tw-stats', solvedField: 'solved' },
   },

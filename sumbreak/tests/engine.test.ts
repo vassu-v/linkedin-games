@@ -146,6 +146,30 @@ describe('solver', () => {
   });
 });
 
+describe('solver explanations', () => {
+  test('every step of a solution is explained in plain words', () => {
+    const p = T.generate({ size: 4, difficulty: 'hard', code: '4H-EXPLAIN' });
+    const solver = new T.Solver(4);
+    let b = p.cells.slice();
+    for (const m of solver.path(b)!) {
+      const text = T.explainMove(b, 4, m, solver);
+      assert.match(text, /^Merge the (\d+|[+×]\d+ wildcard) at row \d, column \d (up|down|left|right) into the /);
+      assert.ok(text.length > 40);
+      b = T.applyMove(b, m);
+    }
+    assert.equal(T.tileCount(b), 1);
+  });
+
+  test('a forced pair and a direction trap are named as such', () => {
+    // 4 4 8 in a row: the left 4 has one partner, and merging the other way strands the 8s.
+    const row = [4, 4, 8, 0, 0, 0, 0, 0, 0];
+    const text = T.explainMove(row, 3, [0, 1]);
+    assert.match(text, /only one tile it can ever merge with/);
+    assert.match(text, /other way round would leave the board unfinishable/);
+    assert.equal(T.explainMove([0, 8, 8, 0, 0, 0, 0, 0, 0], 3, [1, 2]), 'Merge the 8 at row 1, column 2 right into the 8. Last merge.');
+  });
+});
+
 describe('seed codes', () => {
   test('round-trip with settings', () => {
     assert.deepEqual(T.parseCode('5hwwx-ab12'), { size: 5, difficulty: 'hard', wildcards: 'many', flavour: 'mixed', code: '5HWWX-AB12' });

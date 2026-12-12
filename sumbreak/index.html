@@ -85,6 +85,9 @@
         <button class="btn ghost" id="btn-hint" aria-label="Hint">
           <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" /></svg><span>Hint</span>
         </button>
+        <button class="btn ghost" id="btn-solve" aria-label="Solve">
+          <svg viewBox="0 0 24 24"><path d="m15 4 1.2 2.8L19 8l-2.8 1.2L15 12l-1.2-2.8L11 8l2.8-1.2zM4 20l9-9" /><path d="M6 6v2M5 7h2M19 15v2M18 16h2" /></svg><span id="solve-label">Solve</span>
+        </button>
       </div>
       <button class="btn primary" id="btn-new">
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg><span>New puzzle</span>
@@ -120,6 +123,7 @@
         <li><b>Wildcards</b> like <span class="wild-inline">+3</span> or <span class="wild-inline">×2</span> change any number they meet, once, then they’re gone.</li>
         <li>Watch the direction: in a row <b>4 4 8</b>, pull the left 4 right (8 lands next to 8). Pull the middle 4 left and the two 8s end up with a gap between them. Gaps can never be crossed.</li>
         <li>Every board can be finished. If you get stuck, <b>Last good move</b> rewinds to the last position that still works.</li>
+        <li><b>Hint</b> shows the next safe merge. <b>Solve</b> lets the solver finish the board one explained merge at a time.</li>
       </ul>
       <p class="keys">Keyboard: arrows move, <kbd>Enter</kbd> picks and merges, <kbd>Esc</kbd> cancels, <kbd>Backspace</kbd> undoes.</p>
       <button class="btn primary wide" data-close>Start</button>

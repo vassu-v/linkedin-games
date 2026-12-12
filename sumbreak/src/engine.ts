@@ -313,6 +313,41 @@ export class Solver {
   }
 }
 
+/* ------------------------------------------------- explanations -- */
+const cellName = (i: number, n: number) => `row ${Math.floor(i / n) + 1}, column ${(i % n) + 1}`;
+const tileName = (v: number) => (v < 0 ? `the ${tileLabel(v)} wildcard` : `the ${v}`);
+const dirWord = (s: number, d: number, n: number) => (d === s - n ? 'up' : d === s + n ? 'down' : d === s - 1 ? 'left' : 'right');
+
+/**
+ * Why the solver plays `move` from `cells`, in plain words. Built from the
+ * same facts the solver uses: the smallest tiles can only ever meet an
+ * adjacent equal tile or wildcard, a tile with one possible partner is
+ * forced, and merging the other way round would strand something.
+ */
+export function explainMove(cells: ArrayLike<number>, n: number, [src, dst]: Move, solver = new Solver(n)): string {
+  const a = cells[src], b = cells[dst];
+  const verb = `Merge ${tileName(a)} at ${cellName(src, n)} ${dirWord(src, dst, n)} into ${tileName(b)}.`;
+  // The smallest number on the board and the tile the solver is pairing.
+  let m = Infinity;
+  for (let i = 0; i < cells.length; i++) if (cells[i] > 0 && cells[i] < m) m = cells[i];
+  const small = a === m ? src : dst;
+  const partners = new Set<number>();
+  for (const [s2, d2] of legalMoves(cells, n)) {
+    if (s2 === small) partners.add(d2);
+    if (d2 === small) partners.add(s2);
+  }
+  const reasons: string[] = [];
+  if (tileCount(cells) === 2) reasons.push('Last merge.');
+  else if (partners.size === 1) reasons.push(`The ${m} at ${cellName(small, n)} has only one tile it can ever merge with.`);
+  else reasons.push(`Nothing on the board will ever become a ${m} again, so the ${m}s have to pair up now.`);
+  if (tileCount(cells) > 2) {
+    const reverse = applyMove(cells, [dst, src]);
+    const reverseOk = mergeValue(cells[dst], cells[src]) !== 0 && solver.solvable(reverse) === true;
+    if (!reverseOk) reasons.push('Merging the other way round would leave the board unfinishable.');
+  }
+  return `${verb} ${reasons.join(' ')}`;
+}
+
 export function solve(cells: ArrayLike<number>, n: number): Move[] | null {
   return new Solver(n).path(cells);
 }

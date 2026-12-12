@@ -35,7 +35,7 @@
       <a href="https://puzzle-loom.vercel.app/sumbreak/"><img src="docs/twine.png" alt="Twine in play, with a selected tile and its legal targets" /></a>
       <h3>Twine</h3>
       <p>Drag equal numbers together until one tile is left. The square you leave stays empty, so one merge in the wrong direction can strand a tile for good.</p>
-      <p><sub>3×3 to 6×6 · three difficulties · optional wildcards · rewind to the last good move</sub></p>
+      <p><sub>3×3 to 6×6 · three difficulties · optional wildcards · rewind to the last good move · a solver that explains each merge</sub></p>
       <p><a href="https://puzzle-loom.vercel.app/sumbreak/"><b>Play Twine →</b></a> &nbsp; <a href="sumbreak/README.md">How it works</a></p>
     </td>
   </tr>
@@ -48,6 +48,8 @@ Both generators start from the answer and work backwards. Each puzzle is then ch
 **Quiltwork** cuts the grid into rectangles, writes one clue per piece, and hides parts of the clues one at a time. It keeps a hide only while an exact solver still finds a single solution. A second solver plays the board the way a person would, which powers the explained hints and the difficulty rating.
 
 **Twine** starts with a single tile and splits it in reverse (`32 → 16 + 16`, `31 → 30 + (+1)`) until the board is full, so every board can be finished. Difficulty is the share of tempting merges along the solution that would already make the board impossible.
+
+Both games ship their solvers to the player. **Hint** explains the next move you can be sure of, and **Solve** finishes the board step by step, explaining each step.
 
 Full details, including the proofs behind the fast solvers, are in [`patches/README.md`](patches/README.md) and [`sumbreak/README.md`](sumbreak/README.md).
 

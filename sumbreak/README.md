@@ -18,6 +18,7 @@ with `npm install && npm run dev` (then open `http://localhost:4173/sumbreak/`).
 - Direction matters. In a row `4 4 8`, merge the left 4 into the middle one and the new 8 lands next to the other 8. Merge it the other way and a gap separates the two 8s. Gaps can never be crossed.
 - **No more merges** appears when tiles are left but none can merge. The stranded tiles are crossed out. **Last good move** rewinds to the most recent position that can still be finished.
 - **Hint** gives the next merge on a verified solution from the *current* board. If the board can no longer be finished, it says so and offers Last good move.
+- **Solve** (tap twice) lets the solver finish the board from wherever you are, one merge at a time, saying why each merge is the right one. If your position is already lost, it first rewinds to the last one that can be finished. **Skip** jumps to the end. A solver finish doesn't count toward your stats.
 - Keyboard: arrows move, <kbd>Enter</kbd> or <kbd>Space</kbd> picks and merges, <kbd>Esc</kbd> cancels, <kbd>Backspace</kbd> undoes.
 
 **Settings:** 3×3 to 6×6 boards, Easy / Medium / Hard, wildcards (off, few, many), and numbers (powers of two, or mixed values such as 3, 6 and 12). Seeds look like `4MW-K3F9QZ` (size, difficulty, `W`/`WW` for wildcards, `X` for mixed numbers) and live in the URL, so a link reproduces a board.
@@ -55,7 +56,9 @@ Grading and hints need fast, exact answers to "can this board still be finished?
   - The smallest tiles must be perfectly pairable *right now*. This is an exact matching check on the checkerboard-bipartite grid.
   - Their merges can always be moved to the front of any solution. The search only branches on the partner of the most constrained smallest tile.
 
-Neither shortcut loses completeness. A test checks the fast solver against plain brute force on 600 random boards and 40 mid-game positions. A 6×6 board is generated and graded in about 0.1–0.4 s.
+Neither shortcut loses completeness.
+
+The **Solve** button plays the solver's line, and `explainMove` turns each step into a sentence from the same facts. A step is either a forced pair ("the 4 at row 2, column 1 has only one tile it can ever merge with") or the smallest tiles pairing up because nothing else can ever match them. When the opposite direction would strand a tile, the explanation says so too. A test checks the fast solver against plain brute force on 600 random boards and 40 mid-game positions. A 6×6 board is generated and graded in about 0.1–0.4 s.
 
 ## Tests
 
@@ -96,7 +99,7 @@ npm run test:e2e    # includes tests/game.spec.ts
 ```
 index.html       markup + modals
 style.css        buttons-on-linen look
-src/engine.ts    moves, reverse-split generator, solver, grading, seeds
+src/engine.ts    moves, reverse-split generator, solver + explanations, grading, seeds
 src/app.ts       rendering, drag / tap / keyboard input, hints, dead ends, stats
 preview.ts       homepage card art (a real generated board as SVG)
 tests/           engine.test.ts (node:test), game.spec.ts (Playwright)

@@ -2,6 +2,11 @@
 
 All notable changes to Puzzle Loom. Versions are git tags.
 
+## v1.1.0
+
+- Twine gets the solver as a feature: **Solve** (tap twice) finishes the board from the current position, one merge at a time. Each step is explained in plain words: a forced pair, the smallest tiles pairing up, or a direction that would strand a tile. A lost position is rewound first. Skip jumps to the end, and solver finishes don't count toward stats.
+- `explainMove` in the Twine engine, with unit tests, and browser tests for the Solve flow.
+
 ## v1.0.0
 
 - Lint with ESLint (TypeScript rules) in `npm test` and CI.
