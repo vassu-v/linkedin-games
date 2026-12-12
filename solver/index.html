@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4ede1" />
+  <title>Solver · Puzzle Loom</title>
+  <meta name="description" content="Type in a Quiltwork or Twine board and solve it. See whether it has one solution, several or none, and how long each solving strategy takes." />
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="{{SITE_URL}}/solver/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Puzzle Loom" />
+  <meta property="og:title" content="Solver · Puzzle Loom" />
+  <meta property="og:description" content="Type in a Quiltwork or Twine board and solve it." />
+  <meta property="og:url" content="{{SITE_URL}}/solver/" />
+  <meta property="og:image" content="{{SITE_URL}}/assets/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preload" href="../shared/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <a class="home" href="../">Puzzle Loom</a>
+      <h1>Solve your own board</h1>
+      <p class="lede">Type a board from either game, or click squares to fill it in. The solver says whether it has one solution, several or none, and shows it.</p>
+    </header>
+
+    <main>
+      <section class="panel" aria-labelledby="board-title">
+        <h2 id="board-title" class="label">Board</h2>
+        <div class="row">
+          <div class="seg" id="seg-game" role="radiogroup" aria-label="Game">
+            <button type="button" role="radio" data-v="quiltwork">Quiltwork</button>
+            <button type="button" role="radio" data-v="twine">Twine</button>
+          </div>
+          <label class="num">Rows <input type="number" id="rows" min="2" max="12" inputmode="numeric" /></label>
+          <label class="num" id="cols-wrap">Columns <input type="number" id="cols" min="2" max="12" inputmode="numeric" /></label>
+        </div>
+        <p class="help" id="format-help"></p>
+        <div class="editor" id="editor" role="group" aria-label="Board editor"></div>
+        <label class="text-label" for="board-text">As text</label>
+        <textarea id="board-text" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <div class="row actions">
+          <label class="num">Strategy
+            <select id="strategy"></select>
+          </label>
+          <button type="button" class="btn primary" id="btn-solve">Solve</button>
+          <button type="button" class="btn ghost" id="btn-example">Example</button>
+          <button type="button" class="btn ghost" id="btn-clear">Clear</button>
+          <button type="button" class="btn ghost" id="btn-link">Copy link</button>
+        </div>
+        <p class="note" id="strategy-note"></p>
+      </section>
+
+      <section class="panel" id="result" aria-labelledby="result-title" hidden>
+        <h2 id="result-title" class="label">Result</h2>
+        <p class="verdict" id="verdict" role="status" aria-live="polite"></p>
+        <p class="stats" id="stats"></p>
+        <div class="solution" id="solution" aria-label="Solution"></div>
+        <div class="steps" id="steps" hidden>
+          <div class="row">
+            <button type="button" class="btn ghost" id="btn-prev">Back</button>
+            <button type="button" class="btn ghost" id="btn-play">Play</button>
+            <button type="button" class="btn ghost" id="btn-next">Next</button>
+            <span class="step-count" id="step-count"></span>
+          </div>
+          <p class="step-text" id="step-text" aria-live="polite"></p>
+          <ol class="move-list" id="move-list"></ol>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Puzzle Loom is open source. It is a fan project and is not affiliated with LinkedIn or any puzzle publisher.</p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Bundled from src/app.ts by scripts/build.ts. -->
+  <script src="app.js" defer></script>
+</body>
+</html>

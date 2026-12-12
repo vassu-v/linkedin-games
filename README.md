@@ -65,6 +65,8 @@ A build-generated service worker precaches every page and asset, versioned by a 
 
 ## Solve any board
 
+In the browser, open [the solver page](https://puzzle-loom.vercel.app/solver/). Type a board or click squares to fill it in, pick a strategy, and see whether it has one solution, several or none. Twine solutions play back merge by merge with the reason for each. The page works offline, and the link in the address bar shares the board.
+
 Each game ships a standalone solver library in its folder, [`patches/solver/`](patches/solver/README.md) and [`sumbreak/solver/`](sumbreak/solver/README.md). Type a board into a text file, from this site or any other version of the game, and solve it. Each library comes with a command-line tool and several search strategies, from naive to optimal, with their time complexity and measured benchmarks.
 
 ```bash
@@ -99,6 +101,7 @@ npm run dev        # build dist/ and serve it at http://localhost:4173
 | **Solvers** | Hand-made boards, ambiguous and impossible boards, plus cross-checks of the fast solvers against brute force. |
 | **Game e2e** | Real mouse, keyboard and touch input. Covers drawing, merging, resizing, wildcards, full solutions to the win screen, dead ends, Hint, Undo, Solve, seeds, settings and reloads. |
 | **Journeys** | Homepage to win to stats and back, on desktop and on a phone. |
+| **Solver page** | Typing and clicking a board in, every strategy, invalid boards, Twine step-through, and the shareable link. |
 | **Site** | Registry integrity, escaping in the card renderer, the 404 page, and checks that template filler is absent. |
 
 The [CI workflow](.github/workflows/ci.yml) lints and runs everything on every push. When Vercel finishes a production deploy, the [production workflow](.github/workflows/deployment.yml) runs the full end-to-end suite against the live site.
@@ -108,6 +111,7 @@ The [CI workflow](.github/workflows/ci.yml) lints and runs everything on every p
 
 ```
 site/          homepage: games.ts (the registry), render.ts, home.ts, styles, tests
+solver/        the solve-your-own-board page: src/logic.ts (no DOM), src/app.ts, tests
 patches/       Quiltwork: src/ (engine, logic, edit, app), solver/ (library + CLI + benchmarks), tests
 sumbreak/      Twine: src/ (engine, app), solver/ (library + CLI + benchmarks), tests
 shared/fonts/  Nunito (SIL OFL 1.1), used by every page

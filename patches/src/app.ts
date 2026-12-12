@@ -5,6 +5,7 @@ import * as E from './engine.ts';
 import { setupPWA } from '../../shared/pwa.ts';
 import * as L from './logic.ts';
 import { applyPatch, edgesOf, resizeRect } from './edit.ts';
+import { PALETTE } from './palette.ts';
 import type { EditResult } from './edit.ts';
 import type { Clue, Difficulty, Patch, Puzzle } from './engine.ts';
 import type { Step } from './logic.ts';
@@ -20,12 +21,6 @@ const sortCells = (cells: readonly number[]) => cells.slice().sort((a, b) => a -
 const cellKey = (cells: readonly number[]) => sortCells(cells).join(',');
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** Fabric palette: [fill, stitch]. Index = puzzle.colors[clueId]. */
-const PALETTE: readonly [string, string][] = [
-  ['#f4b6ba', '#c25a62'], ['#f7c79e', '#c0702f'], ['#f3dc87', '#a88a1f'], ['#bcdba7', '#5f8f45'],
-  ['#a9dfcf', '#3f8f79'], ['#a9cdee', '#4a7fb3'], ['#bfc1f1', '#5e62bd'], ['#d9b8ec', '#8e58ad'],
-  ['#b6e2ee', '#3a8aa3'], ['#f5ad98', '#c25a3e'],
-];
 const DIFF_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const DIFF_NOTE: Record<Difficulty, string> = {
   easy: 'Every clue shows its size and shape.',

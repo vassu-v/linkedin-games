@@ -28,6 +28,7 @@
     "sumbreak/**/*.ts",
     "site/**/*.ts",
     "scripts/**/*.ts",
+    "solver/**/*.ts",
     "playwright.config.ts"
   ],
   "exclude": [

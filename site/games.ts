@@ -83,3 +83,10 @@ export const GAMES: Game[] = [
 ];
 
 export const liveGames = () => GAMES.filter((g) => g.status === 'live');
+
+/* Pages that are not games but ship with the site (built like a game folder:
+ * `<slug>/index.html` + `<slug>/src/app.ts`), linked from the homepage nav. */
+export interface Tool { slug: string; name: string }
+export const TOOLS: Tool[] = [
+  { slug: 'solver', name: 'Solver' },
+];

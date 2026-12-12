@@ -2,6 +2,18 @@
 
 All notable changes to Puzzle Loom. Versions are git tags.
 
+## v1.4.0
+
+- A **Solver** page at `/solver/`, linked from the homepage.
+  - Type a Quiltwork or Twine board in the text formats from the solver READMEs, or click squares to fill it in.
+  - It reports one solution, several or none, and draws the solution on the board.
+  - A strategy picker runs any of the solver library's strategies and shows its time and node count.
+  - Twine solutions play back merge by merge, with the game solver's reason for each merge.
+  - The board and strategy live in the URL hash, so a link opens the same board, solved.
+  - Precached, so it works offline.
+- The build reads a small `TOOLS` list next to the game registry for pages that are not games.
+- Production now deploys from `main`, which is also the default branch.
+
 ## v1.3.0
 
 - Installable Progressive Web App for desktop (Chrome, Edge) and Android, plus Add to Home Screen on iOS.

@@ -4,6 +4,7 @@
 import * as T from './engine.ts';
 import { setupPWA } from '../../shared/pwa.ts';
 import type { Difficulty, Flavour, Move, Puzzle, WildMode } from './engine.ts';
+import { tileStyle } from './colors.ts';
 
 /* ------------------------------------------------------------ helpers -- */
 const $ = <E extends HTMLElement = HTMLElement>(s: string): E => {
@@ -14,27 +15,6 @@ const $ = <E extends HTMLElement = HTMLElement>(s: string): E => {
 const $$ = <E extends HTMLElement = HTMLElement>(s: string): E[] => Array.from(document.querySelectorAll<E>(s));
 const plural = (k: number, w: string) => `${k} ${w}${k === 1 ? '' : 's'}`;
 
-/** Tile colours by magnitude: [fill, ink, rim]. */
-const SCALE: readonly [string, string, string][] = [
-  ['#f6efe2', '#2e2a26', 'rgba(0,0,0,.16)'],   // 1
-  ['#f3dc87', '#2e2a26', 'rgba(120,90,0,.3)'], // 2
-  ['#f7c79e', '#2e2a26', 'rgba(150,80,20,.3)'],
-  ['#f5ad98', '#2e2a26', 'rgba(150,60,40,.3)'],
-  ['#f4b6ba', '#2e2a26', 'rgba(150,50,60,.3)'],
-  ['#d9b8ec', '#2e2a26', 'rgba(110,60,140,.3)'],
-  ['#bfc1f1', '#2e2a26', 'rgba(70,70,160,.3)'],
-  ['#a9cdee', '#2e2a26', 'rgba(40,90,150,.3)'],
-  ['#a9dfcf', '#2e2a26', 'rgba(30,110,90,.3)'],
-  ['#bcdba7', '#2e2a26', 'rgba(70,110,40,.3)'],
-  ['#e8c46a', '#2e2a26', 'rgba(120,80,0,.35)'],
-  ['#c96c52', '#ffffff', 'rgba(255,255,255,.4)'],
-  ['#2e2a26', '#ffffff', 'rgba(255,255,255,.35)'],
-];
-function tileStyle(v: number): { fill: string; ink: string; rim: string; size: number } {
-  const lvl = Math.max(0, Math.floor(Math.log2(Math.max(1, v))));
-  const [fill, ink, rim] = SCALE[Math.min(SCALE.length - 1, lvl)];
-  return { fill, ink, rim, size: Math.min(0.9, 0.56 + lvl * 0.035) };
-}
 const DIFF_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const WILD_LABEL: Record<WildMode, string> = { off: '', few: ' · Wild', many: ' · Wild+' };
 const DIFF_NOTE: Record<Difficulty, string> = {
