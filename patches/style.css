@@ -4,7 +4,7 @@
    ========================================================================== */
 @font-face {
   font-family: 'Nunito';
-  src: url('assets/fonts/nunito-latin.woff2') format('woff2');
+  src: url('../shared/fonts/nunito-latin.woff2') format('woff2');
   font-weight: 200 1000;
   font-display: swap;
 }
@@ -73,6 +73,7 @@ h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-
 .tagline { margin: 3px 0 0; font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
 .icons { display: flex; gap: 4px; }
 .icon-btn {
+  color: var(--ink); text-decoration: none;
   width: 40px; height: 40px; border-radius: 12px; border: 0; background: transparent;
   display: grid; place-items: center; transition: background .15s;
 }

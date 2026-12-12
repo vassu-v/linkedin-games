@@ -1,0 +1,26 @@
+{
+  "name": "puzzle-loom",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Puzzle Loom: small, fair logic puzzles for the browser. Every board is generated on demand and has exactly one solution.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "serve": "node scripts/serve.ts",
+    "dev": "node scripts/build.ts && node scripts/serve.ts",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --test --test-reporter=spec \"patches/tests/*.test.ts\" \"site/tests/*.test.ts\"",
+    "test:e2e": "node scripts/build.ts && playwright test",
+    "test": "npm run typecheck && npm run test:unit && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

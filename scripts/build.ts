@@ -1,0 +1,66 @@
+/* Build: `node scripts/build.ts` -> dist/ (what Vercel serves).
+ *
+ *   dist/index.html        homepage, game cards pre-rendered from the registry
+ *   dist/home.js           homepage script (bundled from site/home.ts)
+ *   dist/shared/           fonts shared by every page
+ *   dist/<slug>/           each live game: its static files + app.js bundle
+ */
+import { build } from 'esbuild';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { GAMES, SITE, liveGames } from '../site/games.ts';
+import { renderCards } from '../site/render.ts';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = join(ROOT, 'dist');
+const SKIP = new Set(['src', 'tests', 'preview.ts', 'README.md']);
+const t0 = Date.now();
+
+rmSync(DIST, { recursive: true, force: true });
+mkdirSync(DIST, { recursive: true });
+cpSync(join(ROOT, 'shared'), join(DIST, 'shared'), { recursive: true });
+
+const bundle = (entry: string, outfile: string) => build({
+  entryPoints: [entry], outfile, bundle: true, format: 'iife', target: 'es2020',
+  minify: true, sourcemap: true, legalComments: 'none', logLevel: 'warning',
+});
+
+/* ---------------------------------------------------------------- games */
+const previews: Record<string, string> = {};
+for (const game of liveGames()) {
+  const src = join(ROOT, game.slug);
+  if (!existsSync(join(src, 'index.html')) || !existsSync(join(src, 'src', 'app.ts'))) {
+    throw new Error(`Game "${game.slug}" needs ${game.slug}/index.html and ${game.slug}/src/app.ts`);
+  }
+  const out = join(DIST, game.slug);
+  mkdirSync(out, { recursive: true });
+  for (const entry of readdirSync(src)) {
+    if (!SKIP.has(entry)) cpSync(join(src, entry), join(out, entry), { recursive: true });
+  }
+  await bundle(join(src, 'src', 'app.ts'), join(out, 'app.js'));
+  const previewPath = join(src, 'preview.ts');
+  if (existsSync(previewPath)) {
+    const mod = (await import(pathToFileURL(previewPath).href)) as { previewSvg?: () => string };
+    if (mod.previewSvg) previews[game.slug] = mod.previewSvg();
+  }
+}
+
+/* ------------------------------------------------------------- homepage */
+const site = join(ROOT, 'site');
+const page = readFileSync(join(site, 'index.html'), 'utf8')
+  .replace('<!--GAMES-->', renderCards(GAMES, previews))
+  .replaceAll('{{SITE_NAME}}', SITE.name)
+  .replaceAll('{{SITE_TAGLINE}}', SITE.tagline)
+  .replaceAll('{{SITE_DESCRIPTION}}', SITE.description)
+  .replaceAll('{{REPO}}', SITE.repo)
+  .replaceAll('{{LIVE_COUNT}}', String(liveGames().length))
+  .replaceAll('{{FIRST_GAME_URL}}', `${liveGames()[0].slug}/`)
+  .replaceAll('{{FIRST_GAME_NAME}}', liveGames()[0].name)
+  .replaceAll('{{YEAR}}', String(new Date().getFullYear()));
+writeFileSync(join(DIST, 'index.html'), page);
+for (const f of ['home.css', '404.html', 'robots.txt']) cpSync(join(site, f), join(DIST, f));
+cpSync(join(site, 'assets'), join(DIST, 'assets'), { recursive: true });
+await bundle(join(site, 'home.ts'), join(DIST, 'home.js'));
+
+console.log(`Built ${liveGames().length} game(s) + homepage into dist/ in ${Date.now() - t0} ms`);

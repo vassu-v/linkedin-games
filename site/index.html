@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{{SITE_NAME}}: {{SITE_TAGLINE}}</title>
+  <meta name="description" content="{{SITE_DESCRIPTION}}" />
+  <meta name="theme-color" content="#f4ede1" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="{{SITE_NAME}}" />
+  <meta property="og:description" content="{{SITE_DESCRIPTION}}" />
+  <meta property="og:image" content="/assets/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="shared/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="home.css" />
+</head>
+<body>
+  <a class="skip" href="#games">Skip to games</a>
+  <header class="top">
+    <a class="brand" href="./" aria-label="{{SITE_NAME}} home">
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="3" y="3" width="16" height="16" rx="4" fill="#f4b6ba" /><rect x="21" y="3" width="16" height="34" rx="4" fill="#a9cdee" />
+        <rect x="3" y="21" width="16" height="16" rx="4" fill="#f3dc87" />
+        <path d="M7 7h8v8H7zM25 7h8v26h-8zM7 25h8v8H7z" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="1.1" stroke-dasharray="2.2 1.8" />
+      </svg>
+      <span>{{SITE_NAME}}</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#games">Games</a>
+      <a href="#why">Why it’s fair</a>
+      <a href="{{REPO}}" rel="noopener" target="_blank">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span>{{LIVE_COUNT}} puzzle live · more on the loom</p>
+        <h1>Small, fair logic puzzles you can finish over a coffee.</h1>
+        <p class="lead">Every board is generated fresh and checked by a solver to have <b>exactly one solution</b>. You won’t need to guess. There’s no sign-up and no ads, and it works offline.</p>
+        <div class="cta">
+          <a class="btn primary" href="{{FIRST_GAME_URL}}">Play {{FIRST_GAME_NAME}} <span aria-hidden="true">→</span></a>
+          <a class="btn ghost" href="#games">Browse the shelf</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="loom">
+          <i style="--c:#f4b6ba;--s:#c25a62;grid-area:1/1/3/3"></i>
+          <i style="--c:#a9cdee;--s:#4a7fb3;grid-area:1/3/2/6"></i>
+          <i style="--c:#f3dc87;--s:#a88a1f;grid-area:2/3/4/4"></i>
+          <i style="--c:#bcdba7;--s:#5f8f45;grid-area:2/4/4/6"></i>
+          <i style="--c:#d9b8ec;--s:#8e58ad;grid-area:3/1/6/2"></i>
+          <i style="--c:#f7c79e;--s:#c0702f;grid-area:3/2/5/3"></i>
+          <i style="--c:#a9dfcf;--s:#3f8f79;grid-area:4/3/6/6"></i>
+          <i style="--c:#f5ad98;--s:#c25a3e;grid-area:5/2/6/3"></i>
+        </div>
+      </div>
+    </section>
+
+    <section id="games" class="shelf" aria-labelledby="games-title">
+      <div class="section-head">
+        <h2 id="games-title">The shelf</h2>
+        <p>Pick a puzzle. Each one has its own rules, but they all promise one board and one answer.</p>
+      </div>
+      <div class="grid">
+<!--GAMES-->
+      </div>
+    </section>
+
+    <section id="why" class="why" aria-labelledby="why-title">
+      <div class="section-head">
+        <h2 id="why-title">Why it’s fair</h2>
+        <p>Most puzzle clones scatter clues and hope. These are built backwards and checked before you see them.</p>
+      </div>
+      <ul class="features">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+          <h3>Exactly one solution</h3>
+          <p>Each board is cut first, then described with clues. A solver checks that only one answer exists before you see it.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          <h3>Unlimited, shareable boards</h3>
+          <p>There’s no daily lock. Start a new board whenever you like, and share a short seed so a friend gets the same board.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" /></svg>
+          <h3>Hints that explain</h3>
+          <p>Stuck? A hint shows the next move you can be sure of and why. The built-in solver can also finish the board step by step.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z" /></svg>
+          <h3>Light and private</h3>
+          <p>Plain static pages with no accounts, trackers or ads. Your stats stay in your own browser, and the puzzles work offline.</p>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>{{SITE_NAME}} · Built with care and a lot of tests · <a href="{{REPO}}" rel="noopener" target="_blank">Open source on GitHub</a></p>
+    <p class="fine">An independent fan project, not affiliated with LinkedIn or any puzzle publisher. © {{YEAR}}</p>
+  </footer>
+  <script src="home.js" defer></script>
+</body>
+</html>
