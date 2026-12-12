@@ -516,6 +516,7 @@ async function solveBoard(): Promise<void> {
     return;
   }
   disarmSolve();
+  hideToast();                                   // the "tap again" prompt has done its job
   const run = (solving = { skip: false });
   stopClock();
   state.hint = null;
@@ -749,6 +750,10 @@ function syncChrome(): void {
   $<HTMLInputElement>('#opt-sound').checked = settings.sound;
 }
 
+function hideToast(): void {
+  if (toastTimer) clearTimeout(toastTimer);
+  $('#toast').classList.remove('show');
+}
 function toast(msg: string): void {
   const t = $('#toast');
   t.textContent = msg;

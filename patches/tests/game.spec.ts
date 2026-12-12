@@ -328,6 +328,7 @@ test.describe('helpers: hint, undo, clear, solve', () => {
     expect(await patchCount(page)).toBe(before);
     await page.locator('#btn-solve').click();
     await expect(page.locator('#solve-label')).toHaveText('Skip');
+    await expect(page.locator('#toast')).not.toHaveClass(/show/);   // the "tap again" prompt is dismissed
     await expect(page.locator('#reason-text')).toContainText(/\d+\/\d+/, { timeout: 4000 });
     await page.locator('#btn-solve').click();                        // skip to the end
     await page.waitForFunction(() => window.QW.state.solved);
