@@ -5,6 +5,7 @@
 (function () {
   'use strict';
   const E = window.QuiltEngine;
+  const L = window.QuiltLogic;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
@@ -53,6 +54,7 @@
     solved: false,
     hints: 0,
     hint: null,               // { cells, bad }
+    autoSolved: false,        // finished by the Solve button (no stats)
   };
 
   /* ---------------------------------------------------------- elements -- */
@@ -65,6 +67,7 @@
   function loadPuzzle(code, opts = {}) {
     const parsed = E.parseCode(code, settings);
     if (!parsed) return false;
+    cancelSolve();
     settings.size = parsed.size;
     settings.difficulty = parsed.difficulty;
     settings.freeform = parsed.freeform;
@@ -76,7 +79,7 @@
     P.clues.forEach((c) => (clueAt[c.r * P.cols + c.c] = c.id));
 
     Object.assign(state, {
-      patches: [], undo: [], elapsed: 0, startedAt: null, started: false, solved: false, hints: 0, hint: null,
+      patches: [], undo: [], elapsed: 0, startedAt: null, started: false, solved: false, hints: 0, hint: null, autoSolved: false,
     });
 
     // Restore saved progress for this exact board.
@@ -86,6 +89,7 @@
       state.elapsed = saved.elapsed || 0;
       state.hints = saved.hints || 0;
       state.solved = !!saved.solved;
+      state.autoSolved = !!saved.autoSolved;
       state.started = state.elapsed > 0 || state.patches.length > 0;
     }
 
@@ -205,12 +209,15 @@
       el.className = cls.join(' ');
     }
     const placed = state.patches.length;
-    $('#progress').textContent = state.solved
-      ? `All ${P.clues.length} patches stitched`
+    $('#progress').textContent = state.autoSolved
+      ? `Solved by the solver: all ${P.clues.length} patches`
+      : state.solved ? `All ${P.clues.length} patches stitched`
       : `${placed} of ${P.clues.length} patches placed`;
-    $('#btn-undo').disabled = !state.undo.length || state.solved;
-    $('#btn-reset').disabled = !state.patches.length || state.solved;
-    $('#btn-hint').disabled = state.solved;
+    const busy = !!solving;
+    $('#btn-undo').disabled = !state.undo.length || state.solved || busy;
+    $('#btn-reset').disabled = !state.patches.length || state.solved || busy;
+    $('#btn-hint').disabled = state.solved || busy;
+    $('#btn-solve').disabled = state.solved && !busy;
   }
 
   const patchOk = (p) => E.satisfiesVisible(p.cells, P.clues[p.clue], P.cols);
@@ -228,7 +235,7 @@
   }
 
   board.addEventListener('pointerdown', (e) => {
-    if (state.solved || drag || e.button > 0) return;
+    if (state.solved || solving || drag || e.button > 0) return;
     const cell = cellFromPoint(e.clientX, e.clientY, false);
     if (cell < 0) return;
     e.preventDefault();
@@ -378,6 +385,7 @@
     save();
   }
   function undo() {
+    if (solving) return;
     const a = state.undo.pop();
     if (!a || state.solved) return;
     if (a.type === 'add') state.patches = state.patches.filter((p) => p !== a.patch);
@@ -411,18 +419,112 @@
       state.hint = { cells: wrong.cells.slice(), bad: true };
       toast('This patch isn’t part of the solution.');
     } else {
-      const done = new Set(state.patches.map((p) => p.clue));
-      // Prefer the most constrained unsolved patch: the smallest one.
-      const todo = P.solution.filter((s) => !done.has(s.clue)).sort((a, b) => a.cells.length - b.cells.length);
-      if (!todo.length) return;
-      state.hint = { cells: todo[0].cells.slice(), bad: false, clue: todo[0].clue };
-      toast('Here’s one patch. Draw over the glow.');
+      // Ask the logic solver for the next thing you can be SURE of, and why.
+      const step = L.nextStep(P.rows, P.cols, P.clues, state.patches);
+      if (step) {
+        state.hint = { cells: step.cells.slice(), bad: false, clue: step.clue };
+        showReason(L.explain(step, P) + ' Draw over the glow.');
+      } else {
+        const done = new Set(state.patches.map((p) => p.clue));
+        const todo = P.solution.filter((x) => !done.has(x.clue)).sort((a, b) => a.cells.length - b.cells.length);
+        if (!todo.length) return;
+        state.hint = { cells: todo[0].cells.slice(), bad: false, clue: todo[0].clue };
+        toast('Here’s one patch. Draw over the glow.');
+      }
     }
     audio.play('hint');
     render();
     save();
   }
-  function clearHint() { if (state.hint) { state.hint = null; } }
+  function clearHint() { if (state.hint) { state.hint = null; } if (!solving) hideReason(); }
+
+  function showReason(html) { $('#reason-text').innerHTML = html; $('#reason').hidden = false; }
+  function hideReason() { $('#reason').hidden = true; }
+
+  /* ============================================================ SOLVE -- */
+  // Tap once to arm, again to run. While it runs the button skips to the end.
+  let solving = null, solveArmed = null;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const escapeHtml = (t) => t.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+
+  async function solveBoard() {
+    if (solving) { solving.skip = true; return; }
+    if (state.solved || settings.hardcore) return;
+    if (!solveArmed) {
+      $('#btn-solve').classList.add('armed');
+      $('#solve-label').textContent = 'Sure?';
+      solveArmed = setTimeout(disarmSolve, 2600);
+      toast('Tap again to let the solver finish this board.');
+      return;
+    }
+    disarmSolve();
+    const run = (solving = { skip: false });
+    stopClock();
+    state.hint = null;
+    $('#solve-label').textContent = 'Skip';
+    board.classList.add('solving');
+
+    // 1. Lift any patches that are not part of the solution.
+    const key = (cells) => cells.slice().sort((a, b) => a - b).join(',');
+    const truth = new Map(P.solution.map((x) => [x.clue, key(x.cells)]));
+    const wrong = state.patches.filter((p) => truth.get(p.clue) !== key(p.cells));
+    if (wrong.length) {
+      showReason(`Lifting ${wrong.length} patch${wrong.length > 1 ? 'es that don’t' : ' that doesn’t'} belong.`);
+      state.hint = { cells: [].concat(...wrong.map((p) => p.cells)), bad: true };
+      render();
+      if (!run.skip) await sleep(700);
+      state.patches = state.patches.filter((p) => !wrong.includes(p));
+      state.hint = null;
+      render();
+      audio.play('remove');
+    }
+
+    // 2. Let the logic solver finish from here, one explained step at a time.
+    const res = L.logicalSolve(P.rows, P.cols, P.clues, { given: state.patches });
+    const steps = res.solved ? res.steps
+      : P.solution.filter((x) => !state.patches.some((p) => p.clue === x.clue)).map((x) => Object.assign({ rule: 'given' }, x));
+    for (let k = 0; k < steps.length; k++) {
+      if (solving !== run) return;                 // a new puzzle replaced this one
+      const st = steps[k];
+      if (!run.skip) {
+        state.hint = { cells: st.cells.slice(), bad: false };
+        showReason(`<span class="step-no">${k + 1}/${steps.length}</span>${escapeHtml(L.explain(st, P))}`);
+        render();
+        await sleep(650);
+        if (solving !== run) return;
+      }
+      const p = { clue: st.clue, cells: st.cells.slice().sort((a, b) => a - b) };
+      state.patches.push(p);
+      state.hint = null;
+      if (!run.skip) { render(p); audio.play('place'); await sleep(200); }
+    }
+
+    // 3. Done: lock the board, no stats for a solver finish.
+    solving = null;
+    state.solved = true;
+    state.autoSolved = true;
+    state.undo = [];
+    $('#solve-label').textContent = 'Solve';
+    board.classList.remove('solving');
+    board.classList.add('won');
+    render();
+    const rating = res.solved ? res.rating : 'Fiendish';
+    showReason(`Solved in ${steps.length} step${steps.length === 1 ? '' : 's'}. This board needs <b>${rating}</b> logic.`);
+    audio.play('win');
+    save();
+  }
+  function disarmSolve() {
+    clearTimeout(solveArmed);
+    solveArmed = null;
+    $('#btn-solve').classList.remove('armed');
+    if (!solving) $('#solve-label').textContent = 'Solve';
+  }
+  function cancelSolve() {
+    solving = null;
+    disarmSolve();
+    board.classList.remove('solving');
+    hideReason();
+  }
 
   /* =============================================================== WIN -- */
   function checkWin() {
@@ -455,6 +557,8 @@
     const facts = [];
     facts.push(`<span>${P.clues.length} patches</span>`);
     facts.push(`<span>${state.hints ? state.hints + ' hint' + (state.hints > 1 ? 's' : '') : 'No hints'}</span>`);
+    const lr = L.logicalSolve(P.rows, P.cols, P.clues);
+    if (lr.solved) facts.push(`<span>${lr.rating} logic</span>`);
     if (rec && rec.pb) facts.push('<span class="pb">★ New best</span>');
     else if (rec && rec.best != null) facts.push(`<span>Best ${fmt(rec.best)}</span>`);
     $('#win-facts').innerHTML = facts.join('');
@@ -573,7 +677,7 @@
   function save() {
     if (!P) return;
     store.set('qw-progress', {
-      code: P.seed, patches: state.patches, elapsed: Math.round(elapsedNow()), hints: state.hints, solved: state.solved,
+      code: P.seed, patches: state.patches, elapsed: Math.round(elapsedNow()), hints: state.hints, solved: state.solved, autoSolved: state.autoSolved,
     });
   }
 
@@ -584,6 +688,7 @@
     $('#seed-text').textContent = P.seed;
     $('#timer-wrap').classList.toggle('hidden-timer', !settings.showTimer);
     $('#btn-hint').classList.toggle('hidden', !!settings.hardcore);
+    $('#btn-solve').classList.toggle('hidden', !!settings.hardcore);
     $('.controls .row').style.gridTemplateColumns = settings.hardcore ? 'repeat(2, 1fr)' : '';
     $$('#seg-size button').forEach((b) => b.classList.toggle('on', +b.dataset.v === settings.size));
     $$('#seg-diff button').forEach((b) => b.classList.toggle('on', b.dataset.v === settings.difficulty));
@@ -628,6 +733,7 @@
   $('#btn-undo').addEventListener('click', undo);
   $('#btn-reset').addEventListener('click', reset);
   $('#btn-hint').addEventListener('click', hint);
+  $('#btn-solve').addEventListener('click', solveBoard);
   $('#btn-new').addEventListener('click', () => newPuzzle());
   $('#btn-win-new').addEventListener('click', () => newPuzzle());
   $('#btn-help').addEventListener('click', () => openModal('help-modal'));

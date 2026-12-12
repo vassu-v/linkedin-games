@@ -350,6 +350,7 @@ const boardSig = (page) => page.evaluate(() => JSON.stringify(QW.puzzle.clues.ma
     await page.click('label.toggle:has(#opt-timer)');
     await page.keyboard.press('Escape');
     assert.ok(!(await page.locator('#btn-hint').isVisible()));
+    assert.ok(!(await page.locator('#btn-solve').isVisible()), 'Solve hidden too');
     assert.ok(await page.locator('#timer-wrap.hidden-timer').count() === 1);
   });
 
@@ -362,6 +363,70 @@ const boardSig = (page) => page.evaluate(() => JSON.stringify(QW.puzzle.clues.ma
     await page.click('#btn-stats');
     assert.strictEqual(await page.locator('#stat-tiles .tile b').first().textContent(), '1');
     assert.ok(await page.locator('#best-table .v:not(.none)').count() === 1);
+  });
+
+  await test('    Hint explains the next forced patch in words', async (page) => {
+    await open(page, '7M-WHY001');
+    const P = await puzzle(page);
+    await page.click('#btn-hint');
+    assert.ok(await page.locator('#reason').isVisible(), 'reason panel shown');
+    const text = await page.locator('#reason-text').textContent();
+    assert.match(text, /clue/i);
+    assert.match(text, /fits only one way|only be reached|no room|strand|spot left|contradiction|tries/);
+    const hinted = await page.$$eval('.cell.hint', (els) => els.map((e) => +e.dataset.i));
+    assert.ok(P.solution.some((s) => JSON.stringify(s.cells) === JSON.stringify(hinted.sort((a, b) => a - b))));
+    // drawing the hinted patch clears the explanation
+    await drag(page, hinted[0], hinted[hinted.length - 1]);
+    assert.ok(!(await page.locator('#reason').isVisible()));
+  });
+
+  await test('    Solve (tap twice) lifts wrong patches and animates the logic solver to the end', async (page) => {
+    await open(page, '8H-SOLVE2');
+    const P = await puzzle(page);
+    // place one correct patch and one wrong (partial) patch
+    await playPatch(page, P, P.solution[0]);
+    const s = P.solution.find((x, i) => i > 0 && x.cells.length >= 3 && P.clues[x.clue].badge !== 'free');
+    const ci = P.clues[s.clue].r * P.cols + P.clues[s.clue].c;
+    const neighbour = s.cells.find((c) => c !== ci && (Math.abs(c - ci) === 1 || Math.abs(c - ci) === P.cols));
+    await drag(page, ci, neighbour);
+    const before = await patchCount(page);
+    await page.click('#btn-solve');
+    assert.strictEqual(await page.locator('#solve-label').textContent(), 'Sure?');
+    assert.strictEqual(await patchCount(page), before, 'first tap only arms');
+    await page.click('#btn-solve');
+    await page.waitForFunction(() => document.querySelector('#reason-text').textContent.length > 0);
+    assert.strictEqual(await page.locator('#solve-label').textContent(), 'Skip');
+    await page.waitForTimeout(1600);
+    assert.match(await page.locator('#reason-text').textContent(), /\d+\/\d+/, 'step counter shown');
+    await page.click('#btn-solve');                                  // skip to the end
+    await page.waitForFunction(() => QW.state.solved, null, { timeout: 5000 });
+    const placed = await page.evaluate(() => QW.state.patches.map((p) => p.clue + ':' + p.cells.join(',')).sort());
+    assert.deepStrictEqual(placed, P.solution.map((x) => x.clue + ':' + x.cells.join(',')).sort(), 'board equals the solution');
+    assert.match(await page.locator('#reason-text').textContent(), /Solved in \d+ steps?\. This board needs (Gentle|Tricky|Clever|Fiendish|Needs a guess) logic/);
+    assert.match(await page.locator('#progress').textContent(), /Solved by the solver/);
+    assert.ok(!(await page.locator('#win-modal.open').count()), 'no win modal for a solver finish');
+    const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('qw-stats') || '{"solved":0}'));
+    assert.strictEqual(stats.solved, 0, 'solver finish is not counted');
+    const t1 = await page.locator('#timer').textContent();
+    await page.waitForTimeout(1100);
+    assert.strictEqual(await page.locator('#timer').textContent(), t1, 'timer stopped');
+    assert.ok(await page.locator('#btn-solve').isDisabled());
+    // reload keeps the solver-finished state
+    await page.reload();
+    await page.waitForFunction(() => window.QW && window.QW.puzzle);
+    assert.strictEqual(await page.evaluate(() => QW.state.autoSolved), true);
+  });
+
+  await test('    New puzzle mid-solve cancels the solve cleanly', async (page) => {
+    await open(page, '10M-CANCEL');
+    await page.click('#btn-solve'); await page.click('#btn-solve');
+    await page.waitForTimeout(900);
+    await page.click('#btn-new');
+    await page.waitForFunction(() => QW.puzzle.seed !== '10M-CANCEL');
+    await page.waitForTimeout(1500);
+    assert.strictEqual(await patchCount(page), 0, 'old solve did not leak into the new board');
+    assert.strictEqual(await page.locator('#solve-label').textContent(), 'Solve');
+    assert.ok(!(await page.locator('#board.solving').count()));
   });
 
   // Touch: a real touchscreen drag on an emulated phone (CDP touch events).

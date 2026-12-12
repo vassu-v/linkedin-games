@@ -225,10 +225,14 @@
    * opts.limit      stop after this many solutions (default 2)
    * opts.nodeLimit  give up after this many search nodes -> {aborted:true}
    */
-  function solve(rows, cols, clues, opts) {
+  /**
+   * Every legal placement of every clue, judged by VISIBLE info only:
+   * rectangles of matching area/badge (or connected shapes for freeform)
+   * that contain the clue cell and no other clue.
+   * Returns { candClue:[clueIndex], candCells:[[cells]], masks:Int32Array(M*W), W, cellCands }.
+   */
+  function enumerateCandidates(rows, cols, clues, opts) {
     opts = opts || {};
-    const limit = opts.limit || 2;
-    const nodeLimit = opts.nodeLimit || 2e6;
     const N = rows * cols, W = (N + 31) >>> 5;
 
     const clueAt = new Int32Array(N).fill(-1);
@@ -293,10 +297,18 @@
     const M = candClue.length;
     const masks = new Int32Array(M * W);
     candMasks.forEach((m, i) => masks.set(m, i * W));
-    candMasks = null;
     const cellCands = Array.from({ length: N }, () => []);
     for (let k = 0; k < M; k++) for (const i of candCells[k]) cellCands[i].push(k);
+    return { candClue, candCells, masks, W, cellCands };
+  }
 
+  function solve(rows, cols, clues, opts) {
+    opts = opts || {};
+    const limit = opts.limit || 2;
+    const nodeLimit = opts.nodeLimit || 2e6;
+    const N = rows * cols;
+    const { candClue, candCells, masks, W, cellCands } = enumerateCandidates(rows, cols, clues, opts);
+    const M = candClue.length;
     const occ = new Int32Array(W);
     const used = new Uint8Array(clues.length);
     const chosen = [];
@@ -478,7 +490,7 @@
   const api = {
     hashString, mulberry32, makeRng, randomToken, makeCode, parseCode, SIZES,
     badgeFor, bbox, isRectangle, isConnected, satisfiesVisible,
-    guillotine, addFreeform, enumPolyominoes, solve, generate, colorPatches,
+    guillotine, addFreeform, enumPolyominoes, enumerateCandidates, solve, generate, colorPatches,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.QuiltEngine = api;

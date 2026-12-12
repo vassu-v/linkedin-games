@@ -26,8 +26,14 @@ npx http-server -p 8080 .     # or: python3 -m http.server 8080
   the clue shows. A placed patch that breaks its visible clue gets red
   stitching. Nothing is penalised.
 - **Hint** first flags a placed patch that is not in the solution. If there is
-  none, it outlines one correct patch. **Undo** reverses adds, removals and
-  Clear. **Clear** empties the board.
+  none, it asks the logic solver for the next patch you can be *sure* of,
+  outlines it, and explains why (for example, "The square at row 6, column 5
+  can only be reached by the 6 wide clue…").
+- **Solve** (tap twice) lifts any wrong patches, then the logic solver finishes
+  the board one patch at a time and explains each step. Tap **Skip** to jump to
+  the end. It finishes with a difficulty rating. A solver finish does not count
+  toward your stats.
+- **Undo** reverses adds, removals and Clear. **Clear** empties the board.
 - The timer starts on your first move, pauses while the tab is hidden, and stops on a win.
 
 ### On demand, seeds and settings
@@ -70,10 +76,38 @@ The generator works backwards (`src/engine.js`, fully seeded with xmur3 and mulb
 Because the win check uses the same rule (`satisfiesVisible`) as the solver,
 any valid partition you find is *the* solution.
 
+## The logic solver (`src/logic.js`)
+
+The exact solver above only counts solutions. The logic solver solves the way
+a person does: it is sure of each move before making it. For each clue it keeps
+the set of placements that are still possible, then narrows them with
+deductions, cheapest first:
+
+| Rule | Idea |
+| --- | --- |
+| **One fit** | A clue has exactly one placement left, so place it. |
+| **Only reach** | A square only one clue can still cover belongs to that clue. Drop that clue's placements that miss it. |
+| **Lookahead** | Drop a placement if it would leave another clue with no room (*starve*) or strand a square no patch can reach (*strand*). |
+| **Trial** | For the most constrained clue, try each option, follow the logic, and drop options that lead to a contradiction. |
+| **Guess** | The last resort: commit to an option and backtrack if it fails. |
+
+Every placement comes out as a step `{clue, cells, rule}` with an English
+explanation (`QuiltLogic.explain`). The hardest rule a board needs gives its
+rating: Gentle, Tricky, Clever, Fiendish, or Needs a guess. The rating appears
+on the win screen and after Solve. In a 1000-board sweep, 996 boards were solved
+by pure deduction, at an average of under 1 ms per board.
+
+```js
+const res = QuiltLogic.logicalSolve(rows, cols, clues, { given: placedPatches });
+res.steps      // [{ clue, cells, rule: 'single'|'squeeze'|'reach'|'starve'|'strand'|'trial'|'guess' }]
+res.rating     // 'Tricky'
+QuiltLogic.nextStep(rows, cols, clues, placedPatches)   // used by Hint
+```
+
 ## Tests
 
 ```bash
-npm test          # = node tests/engine.test.js && node tests/e2e.test.js
+npm test          # engine + logic solver + e2e
 ```
 
 - `tests/engine.test.js`: plain Node asserts.
@@ -83,6 +117,13 @@ npm test          # = node tests/engine.test.js && node tests/e2e.test.js
     setting: areas sum to the grid, exact cover, one clue per patch, clues
     match patches, a unique solution equal to the stored one, and determinism
     per seed.
+- `tests/solver.test.js`: logic-solver tests.
+  - Hand-made, impossible and ambiguous boards, plus wording checks for the
+    explanations.
+  - **1000 generated boards** are solved step by step. Each must match the
+    stored solution, every step must be legal (no overlap, clue satisfied, one
+    step per clue), and Easy boards must need no guessing.
+  - Solving resumes correctly from partially solved positions (the Hint path).
 - `tests/e2e.test.js`: Playwright (the `playwright` library, Chromium)
   against the served page, using real mouse and touch input.
   - Board render and counts.
@@ -97,6 +138,11 @@ npm test          # = node tests/engine.test.js && node tests/e2e.test.js
   - New Puzzle, then replay by seed.
   - Freeform painting.
   - Reload persistence, no-hint mode, stats.
+  - Explained Hint.
+  - Solve: arm then run, wrong patches lifted, step counter, Skip, final board
+    equals the solution, no stats or win modal, timer stopped, state kept after
+    a reload.
+  - New puzzle mid-solve cancels it.
   - Touch drag and tap on an emulated iPhone.
 
 ## Files
@@ -104,7 +150,8 @@ npm test          # = node tests/engine.test.js && node tests/e2e.test.js
 ```
 index.html            markup + modals
 style.css             the look (fabric palette, stitched patches)
-src/engine.js         RNG, generator, solver (shared by the game and the tests)
+src/engine.js         RNG, generator, exact solver (shared by the game and the tests)
+src/logic.js          step-by-step logic solver + explanations (Hint, Solve, ratings)
 src/app.js            rendering, input, timer, hints, stats, persistence, audio
 assets/fonts/         Nunito (SIL OFL 1.1), bundled for offline use
 tests/                engine + e2e tests

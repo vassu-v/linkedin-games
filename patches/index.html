@@ -59,6 +59,10 @@
         <div class="preview" id="preview" hidden><span class="preview-label" id="preview-label"></span></div>
         <div class="stitching" id="stitching" hidden><span>Stitching a fresh quilt…</span></div>
       </div>
+      <div class="reason" id="reason" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" /></svg>
+        <span id="reason-text"></span>
+      </div>
       <p class="progress" id="progress">0 of 0 patches placed</p>
     </main>
 
@@ -76,6 +80,10 @@
         <button class="btn ghost" id="btn-hint" aria-label="Hint">
           <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" /></svg>
           <span>Hint</span>
+        </button>
+        <button class="btn ghost" id="btn-solve" aria-label="Solve">
+          <svg viewBox="0 0 24 24"><path d="m15 4 1.2 2.8L19 8l-2.8 1.2L15 12l-1.2-2.8L11 8l2.8-1.2zM4 20l9-9" /><path d="M6 6v2M5 7h2M19 15v2M18 16h2" /></svg>
+          <span id="solve-label">Solve</span>
         </button>
       </div>
       <button class="btn primary" id="btn-new">
@@ -121,6 +129,7 @@
         </li>
         <li><b>Any-shape</b> patches can bend. Start the drag on their clue and paint square by square.</li>
         <li>Some clues hide their number or shape (<b>?</b> hides both). Every puzzle has exactly one solution, so pure logic gets you there.</li>
+        <li>Stuck? <b>Hint</b> shows the next patch you can be sure of and says why. <b>Solve</b> lets the solver finish the board one step at a time.</li>
       </ul>
       <button class="btn primary wide" data-close>Let’s stitch</button>
     </div>
@@ -146,7 +155,7 @@
       <div class="toggles">
         <label class="toggle"><input type="checkbox" id="opt-freeform" /><span class="sw"></span><span><b>Any-shape patches</b><small>Some patches bend into L, T and S shapes</small></span></label>
         <label class="toggle"><input type="checkbox" id="opt-timer" /><span class="sw"></span><span><b>Show timer</b><small>The clock still runs for your stats</small></span></label>
-        <label class="toggle"><input type="checkbox" id="opt-hardcore" /><span class="sw"></span><span><b>No-hint mode</b><small>Hides the Hint button</small></span></label>
+        <label class="toggle"><input type="checkbox" id="opt-hardcore" /><span class="sw"></span><span><b>No-hint mode</b><small>Hides the Hint and Solve buttons</small></span></label>
         <label class="toggle"><input type="checkbox" id="opt-sound" /><span class="sw"></span><span><b>Sound</b><small>Soft pops and a chime</small></span></label>
       </div>
       <div class="field">
@@ -197,6 +206,8 @@
 
   <!-- Engine: seeded RNG, generator, exact-cover solver (pure logic). -->
   <script src="src/engine.js"></script>
+  <!-- Logic solver: step-by-step human-style deductions with explanations. -->
+  <script src="src/logic.js"></script>
   <!-- App: rendering, input, timer, hints, persistence. -->
   <script src="src/app.js"></script>
 </body>

@@ -275,6 +275,17 @@ h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-
   background: rgba(255,253,249,.75); border-radius: inherit; font-weight: 800; color: var(--ink-2);
 }
 
+.reason {
+  width: var(--board); display: flex; align-items: flex-start; gap: 9px;
+  background: #fff8e1; border: 1.5px solid #f0d58a; color: #5b4a1c;
+  border-radius: 14px; padding: 9px 12px; font-size: 14px; font-weight: 700; line-height: 1.35;
+  animation: reasonIn .25s cubic-bezier(.3,1.4,.5,1);
+}
+.reason svg { flex: none; width: 19px; height: 19px; margin-top: 1px; fill: none; stroke: #b88a12; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.reason .step-no { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 99px; background: #f0d58a; color: #5b4a1c; font-size: 12px; font-weight: 900; }
+@keyframes reasonIn { from { opacity: 0; transform: translateY(-4px); } }
+#btn-solve.armed { background: var(--accent); color: #fff; box-shadow: none; }
+.board.solving { cursor: progress; }
 .progress { margin: 0; font-size: 13px; font-weight: 700; color: var(--ink-2); }
 
 /* win wave */
@@ -284,7 +295,8 @@ h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-
 
 /* -------------------------------------------------------------- controls */
 .controls { width: var(--board); display: flex; flex-direction: column; gap: 10px; margin-top: 2px; }
-.controls .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.controls .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.controls .row .btn { padding: 0 8px; gap: 6px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   height: 46px; padding: 0 16px; border-radius: 14px; border: 0;
@@ -407,6 +419,9 @@ h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-
 }
 
 @media (max-width: 440px) { .tagline { display: none; } }
+@media (max-width: 400px) {
+  .controls .row .btn { flex-direction: column; gap: 1px; height: 54px; font-size: 12.5px; }
+}
 @media (max-width: 380px) {
   h1 { font-size: 21px; }
   .btn { font-size: 14px; padding: 0 10px; }
