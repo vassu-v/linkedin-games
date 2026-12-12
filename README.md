@@ -134,7 +134,7 @@ The build bundles `src/app.ts` to `/<slug>/app.js` and copies the rest of the fo
 <details>
 <summary><b>Deploying</b></summary>
 
-The repository is linked to the Vercel project `puzzle-loom`. Pushes to the production branch deploy to
+The repository is linked to the Vercel project `puzzle-loom`. Pushes to `main`, the production branch, deploy to
 [puzzle-loom.vercel.app](https://puzzle-loom.vercel.app), and other branches get preview URLs. Build settings live in
 [`vercel.json`](vercel.json). Any static host works: run `npm run build` and upload `dist/`.
 

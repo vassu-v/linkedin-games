@@ -6,7 +6,7 @@ You are continuing work on **Puzzle Loom** (repo `vassu-v/linkedin-games`), a se
 
 ```bash
 git clone https://github.com/vassu-v/linkedin-games && cd linkedin-games
-git checkout claude/optimistic-bohr-9la008   # currently the default and production branch
+git checkout main                            # the default and production branch
 npm ci
 npx playwright install --with-deps chromium  # @playwright/test is pinned to 1.63.0
 npm test                                     # lint, typecheck, unit (~3 min), e2e (~40 s); must be green before you start
@@ -38,7 +38,7 @@ Requires Node 22.18 or newer. Node runs the `.ts` sources directly; there is no 
 - **CI:**
   - `.github/workflows/ci.yml` runs lint, typecheck, unit and e2e on every push.
   - `.github/workflows/deployment.yml` runs the e2e suite against production when Vercel's `Vercel` commit status turns green on the default branch.
-- **Deploy:** Vercel project `puzzle-loom` (team "vassu-v's projects"), linked to the repo. The production branch is `claude/optimistic-bohr-9la008`. Preview URLs are behind Vercel deployment protection.
+- **Deploy:** Vercel project `puzzle-loom` (team "vassu-v's projects"), linked to the repo. The production branch is `main`. The old `claude/optimistic-bohr-9la008` branch is kept but no longer deploys. Preview URLs are behind Vercel deployment protection.
 - **`CHANGELOG.md`** lists v0.1.0 to v1.3.0.
 
 ## House rules
