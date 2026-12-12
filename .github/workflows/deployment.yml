@@ -1,10 +1,11 @@
 name: Production E2E
 
-# Vercel reports each deployment back to GitHub. When a production deployment
-# succeeds, run the full Playwright suite against the live public site.
-# (Preview URLs sit behind Vercel deployment protection, so they are skipped.)
+# Vercel reports each deployment back to GitHub as a commit status named
+# "Vercel". When that status turns green for a commit on the production
+# (default) branch, run the full Playwright suite against the live site.
+# Preview URLs sit behind Vercel deployment protection, so they are skipped.
 on:
-  deployment_status:
+  status:
   workflow_dispatch:
 
 permissions:
@@ -15,14 +16,15 @@ jobs:
     name: E2E against production
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.deployment_status.state == 'success' &&
-       github.event.deployment_status.environment == 'Production')
+      (github.event.context == 'Vercel' &&
+       github.event.state == 'success' &&
+       contains(github.event.branches.*.name, github.event.repository.default_branch))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.deployment.sha || github.sha }}
+          ref: ${{ github.event.sha || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
